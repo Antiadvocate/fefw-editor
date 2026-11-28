@@ -39,7 +39,7 @@ from editor_advanced import AdvancedMixin  # noqa: E402  (Player / Classes / Fla
 from ui_util import ScrollableFrame, enable_multi_select, last_tree  # noqa: E402  (Ctrl+A / Shift+drag in tables)
 
 APP_NAME = "Fortune's Weave Save Editor"
-__version__ = "1.4.0"
+__version__ = "1.4.1"
 SETTINGS_PATH = os.path.join(USER_DIR, "editor_settings.json")
 ICON_DIR = os.path.join(USER_DIR, "icons")
 
@@ -2150,7 +2150,8 @@ class App(AdvancedMixin, tk.Tk):
                 continue
             if q and q not in f"{u.name} {u.pid} {u.job}".lower():
                 continue
-            tree.insert("", "end", iid=str(u.uid), text=" " + u.name,
+            label = u.name + (" (withdrawn)" if getattr(u, "withdrawn", False) else "")
+            tree.insert("", "end", iid=str(u.uid), text=" " + label,
                         image=self._dot(_name_color(u.name), 10),
                         values=(numbers.get(u.uid, '—'), u.level), tags=("enemy",) if enemy else ())
             shown += 1

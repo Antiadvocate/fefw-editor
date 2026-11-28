@@ -35,6 +35,7 @@ import audiences
 import facilities
 import tutorials
 import flag_labels
+import class_mastery
 from ui_util import enable_multi_select
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -122,6 +123,12 @@ def class_label(cid: int) -> str:
     if not meta:
         return "unknown 0x%08X" % (cid & 0xFFFFFFFF)
     return meta.get("en") or meta.get("jp") or "unknown 0x%08X" % (cid & 0xFFFFFFFF)
+
+
+def _master_label(cid: int) -> str:
+    """Class EXP that masters the class (issue #47), or a dash if unknown."""
+    at = class_mastery.master_at(class_jp(cid))
+    return "—" if at is None else str(at)
 
 
 def class_jp(cid: int) -> str:
@@ -515,14 +522,16 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
                           ("Set current", self.set_current_class)):
             ttk.Button(bar, text=text, style="Small.TButton", command=cmd).pack(side="right",
                                                                                padx=(6, 0))
-        self.cls_tree = ttk.Treeview(cbox, columns=("value", "flags", "now"),
+        self.cls_tree = ttk.Treeview(cbox, columns=("value", "master", "flags", "now"),
                                      show="tree headings", selectmode="extended")
         self.cls_tree.heading("#0", text="Class", anchor="w")
         self.cls_tree.heading("value", text="Class exp", anchor="e")
+        self.cls_tree.heading("master", text="Master at", anchor="e")
         self.cls_tree.heading("flags", text="Flags", anchor="e")
         self.cls_tree.heading("now", text="", anchor="center")
         self.cls_tree.column("#0", width=300)
         self.cls_tree.column("value", width=80, anchor="e", stretch=False)
+        self.cls_tree.column("master", width=80, anchor="e", stretch=False)
         self.cls_tree.column("flags", width=70, anchor="e", stretch=False)
         self.cls_tree.column("now", width=40, anchor="center", stretch=False)
         cls_sb = ttk.Scrollbar(cbox, orient="vertical", command=self.cls_tree.yview)
@@ -651,7 +660,8 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
         self.cur_class_jp.configure(text=jp if jp and jp != cur else "")
         for i, (klass, value, flags) in enumerate(u.classes):
             self.cls_tree.insert("", "end", text=class_label(klass),
-                                 values=(value, flags, "●" if klass == cid else ""),
+                                 values=(value, _master_label(klass), flags,
+                                         "●" if klass == cid else ""),
                                  iid=str(i))
         keep_uid, keep = getattr(self, "_mas_keep", (None, ()))
         kept = []
@@ -1696,17 +1706,16 @@ def remove_battalion(self):
     if kind != "battalion":
         self.flash("Pick a battalion in the pool first.", "info")
         return
-    self._core_edit(lambda f: layer_del_battalion(f, idx), "Removed battalion from the pool")
+    target = layer.battalions(self.sv.payload)[idx]
 
+    def edit(f):
+        # match by record, not position, so mirrored slots drop the same battalion
+        pool = layer.battalions(f.payload)
+        if target not in pool:
+            return None
+        return (layer.remove_battalion(f.payload, pool.index(target)) and f.payload) or None
 
-def layer_del_battalion(f, idx: int):
-    st = core.party_store(f)
-    if not st:
-        return None
-    pool = core.legions(f, st[2])
-    if not (0 <= idx < len(pool)):
-        return None
-    return core.with_legions(f, st[2], [l for i, l in enumerate(pool) if i != idx])
+    self._core_edit(edit, "Removed battalion from the pool")
 
 
 # ------------------------------------------------------- units: copy / remove

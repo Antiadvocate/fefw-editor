@@ -47,7 +47,7 @@ class UnitRecord(_UnitRecord):
     is the subclass's tuple, so the fields are set here by name.
     """
 
-    __slots__ = ("start", "classes", "masteries", "growth_seed")
+    __slots__ = ("start", "classes", "masteries", "growth_seed", "withdrawn")
 
     def __init__(self, **kw):
         for k in _BASE_SLOTS:
@@ -56,6 +56,7 @@ class UnitRecord(_UnitRecord):
         self.classes = kw.get("classes") or []
         self.masteries = kw.get("masteries") or []
         self.growth_seed: int | None = kw.get("growth_seed")
+        self.withdrawn: bool = bool(kw.get("withdrawn"))
 
     @property
     def copies(self) -> int:
@@ -108,7 +109,9 @@ def find_units(payload: bytes) -> list:
                 continue
             for u, _ in rows:
                 if u.start not in seen:
-                    out.append(_record(f, u))
+                    rec = _record(f, u)
+                    rec.withdrawn = True
+                    out.append(rec)
                     seen.add(u.start)
     except core.SaveError:
         pass
@@ -393,7 +396,11 @@ def single_ids() -> set:
     if _SINGLE is None:
         try:
             with open(os.path.join(DATA_DIR, "item_stack.json"), encoding="utf8") as fh:
-                _SINGLE = {int(x, 16) for x in json.load(fh).get("single", [])}
+                data = json.load(fh)
+            # "reported_single": consumables players report as one per slot
+            # (issue #46) that the game-data rule in build_item_stack.py misses.
+            _SINGLE = {int(x, 16) for x in
+                       data.get("single", []) + data.get("reported_single", [])}
         except (OSError, ValueError):
             _SINGLE = set()
     return _SINGLE
@@ -768,7 +775,22 @@ def add_battalion(payload: bytearray, legion) -> bool:
     return True
 
 
+def battalion_holders(f: core.SaveFile, legion) -> list:
+    """Names of units whose gear carries this battalion."""
+    out = []
+    for u in f.units():
+        g = core.gear(f, u)
+        if g is not None and g.legion is not None and g.legion.id == legion.id:
+            out.append(_meta(u.person).get("name") or "unit 0x%08X" % u.person)
+    return out
+
+
 def remove_battalion(payload: bytearray, index: int) -> bool:
+    """Take a battalion out of the pool, leaving the other slots where they are.
+
+    A battalion a unit still carries is refused: clear it from the unit first,
+    so no unit is left holding a battalion the pool no longer has.
+    """
     f = core.SaveFile(bytes(payload))
     st = core.party_store(f)
     if not st:
@@ -776,5 +798,9 @@ def remove_battalion(payload: bytearray, index: int) -> bool:
     pool = core.legions(f, st[2])
     if not (0 <= index < len(pool)):
         return False
-    payload[:] = core.with_legions(f, st[2], [l for i, l in enumerate(pool) if i != index])
+    holders = battalion_holders(f, pool[index])
+    if holders:
+        raise core.SaveError("%s still carries this battalion. Clear it on the Mounts "
+                             "page first." % ", ".join(holders))
+    payload[:] = core.with_legion_removed(f, st[2], index)
     return True

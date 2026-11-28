@@ -18,12 +18,12 @@ library, or a ready-made Windows `.exe`.
 
 | Page | What |
 |---|---|
-| **Units** | Level, EXP, HP and stat gains; carried items; classes; arts and skills. Add a character from the catalogue, copy one from another save, remove one, restore recruitment, or change its **Unit #**, with duplicate checks. |
+| **Units** | Level, EXP, HP and stat gains; carried items; classes; arts and skills. Add a character from the catalogue, copy one from another save, remove one, restore recruitment, restore a withdrawn unit, or change its **Unit #**, with duplicate checks. |
 | **Convoy** | Add, swap or remove items and materials (including Building Materials), change quantities, stock all materials, and repair damaged storage lists. |
 | **Player** | Gold, renown EXP and Karma Shards; difficulty, mode and playthrough number; Part 1/2 and Eshmel Part 3 chapter selection, optional chapter-start files, and **Troubleshoot Progress**. |
-| **Classes** | Current and learned classes, class EXP, weapon ranks and mastery EXP, with batch editing. |
+| **Classes** | Current and learned classes, class EXP and the EXP that masters each class, weapon ranks and mastery EXP, with batch editing. |
 | **Supports** | Support points, current level and next-level requirements, and recorded conversations. |
-| **Mounts** | The battalion and mount each unit carries, chosen from the save's pool. |
+| **Mounts** | The battalion and mount each unit carries, chosen from the save's pool, and removing battalions no unit carries. |
 | **World map** | Show or hide places and roads, and mark places visited. |
 | **Tutorials** | Make tutorial records available or remove them, with category, state and name-evidence filters. |
 | **Blessings** | Stored EXP, level previews and **Next level at** thresholds for the gods, plus available first-audience controls. Fortuna's progression remains unknown. |
@@ -83,6 +83,12 @@ existing characters and allocates an unused unit number. **Restore recruitment**
 re-enables the relevant flags for an existing eligible record while retaining
 its stats and inventory; it is not a general revival feature. Manual number
 changes also reject collisions.
+
+Units the game has withdrawn (in Classic mode, fallen units) appear in the
+Units list marked **(withdrawn)**. **Restore withdrawn unit** moves the selected
+record back into the party unchanged, keeping its level, stats, class and
+inventory. *Inferred:* the restored record reads back correctly, but play after
+a restore has not been tested.
 
 The catalogue has **67 enabled characters**, including special characters with
 individual notes. Add Unit and recruitment restoration support the four Part
@@ -263,6 +269,9 @@ The convoy is a fixed row of 1329 slots, one per item: each item has its own
 slot, and a stack sitting in another item's slot is ignored by the game.
 **Add item…** puts a stack in the item's own slot (adding to what is there) and
 **Remove** empties a slot, so the list always keeps its 1329 slots.
+Weapons, tomes, staves, shields and other items with uses take one slot per
+copy instead, as do Elixirs, Linking Rocks and Linking Balls, and the six class
+manuals (Tactics, Riding, Heavy-Armor, Flying, Black-Magic and White-Magic).
 
 **All materials…** asks for one quantity and stocks all 128 forging and cooking
 materials (ores, meat, fish, plants, leaves, manure) at it, each in its own

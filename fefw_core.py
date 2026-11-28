@@ -974,6 +974,46 @@ def legions(f: SaveFile, at: int) -> list:
     return out
 
 
+def with_legion_removed(f: SaveFile, at: int, index: int) -> bytearray:
+    """Empty the ``index``-th battalion of the list in place.
+
+    Only that record becomes an empty (one-byte) slot; every other record keeps
+    its position, unlike rebuilding the list with ``with_legions``.
+    """
+    p = f.payload
+    end = f.ptr(at)
+    if end - at <= 8:
+        raise SaveError("the battalion list is empty")
+    n = struct.unpack_from("<H", p, at + 5)[0]
+    body = bytearray(p[at + 4:at + 7])
+    i, seen, hit = at + 7, 0, False
+    for _ in range(n):
+        if i >= end:
+            raise SaveError("the battalion list at 0x%X ends early" % at)
+        if p[i] == 0:
+            body.append(0)
+            i += 1
+            continue
+        if p[i] != 1 or i + 17 > end:
+            raise SaveError("unknown battalion record at 0x%X" % i)
+        if seen == index:
+            body.append(0)
+            hit = True
+        else:
+            body += p[i:i + 17]
+        seen += 1
+        i += 17
+    if not hit:
+        raise SaveError("that battalion is no longer in the pool")
+    if any(p[i:end]):
+        raise SaveError("unexpected data after the battalion list at 0x%X" % at)
+    before = legions(f, at)
+    out = _replace_list(f, at, body)
+    if legions(SaveFile(bytes(out)), at) != before[:index] + before[index + 1:]:
+        raise SaveError("removing the battalion did not read back; nothing changed")
+    return out
+
+
 def _replace_list(f: SaveFile, at: int, body: bytearray) -> bytearray:
     while len(body) & 3:
         body.append(0)
