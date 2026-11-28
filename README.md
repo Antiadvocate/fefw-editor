@@ -31,6 +31,7 @@ library, or a ready-made Windows `.exe`.
 | **Functions** | Facility and feature availability, area access, and city movement restrictions. |
 | **Notable Deeds** | Progress counters and milestone information, with claim states and rewards shown separately. |
 | **Boons** | Set tiers, remove ownership, switch owned Boons On/Off, or set all to maximum. |
+| **Random** | View and copy the selected slot's map RNG state as four hexadecimal words in save order (X, Y, Z, W). |
 | **Flags** | Search and edit named save variables, including recruitment, conversations and unlocks. English names appear beside the original Japanese identifiers. |
 
 Edits support **Undo/Redo** (Ctrl+Z / Ctrl+Y). **Snapshot** / **Restore…** keep
@@ -104,6 +105,10 @@ adds the class and personal bases (and stat-up items) on top, so the editor's
 numbers are lower than the unit screen; raising one raises the in-game stat by
 the same amount. Max HP is stored separately and always equals a fixed base
 plus the HP gained, so changing HP gained moves max HP with it.
+
+**Growth seed** shows the selected unit's currently stored growth seed as eight
+hexadecimal digits. It is read-only and follows the selected save slot. A dash
+means the value is unavailable or the unit's record format is not yet supported.
 
 ### World map
 
