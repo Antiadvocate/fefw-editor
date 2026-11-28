@@ -39,7 +39,7 @@ from editor_advanced import AdvancedMixin  # noqa: E402  (Player / Classes / Fla
 from ui_util import ScrollableFrame, enable_multi_select, last_tree  # noqa: E402  (Ctrl+A / Shift+drag in tables)
 
 APP_NAME = "Fortune's Weave Save Editor"
-__version__ = "1.4.0"
+__version__ = "1.4.1"
 SETTINGS_PATH = os.path.join(USER_DIR, "editor_settings.json")
 ICON_DIR = os.path.join(USER_DIR, "icons")
 
@@ -892,6 +892,7 @@ class App(AdvancedMixin, tk.Tk):
         self.facilities_page = ttk.Frame(self.pages, padding=(14, 14, 14, 8))
         self.deeds_page = ttk.Frame(self.pages, padding=(14, 14, 14, 8))
         self.boons_page = ttk.Frame(self.pages, padding=(14, 14, 14, 8))
+        self.random_page = ttk.Frame(self.pages, padding=(14, 14, 14, 8))
         self.pages.add(self.units_page, text="Units")
         self.pages.add(self.convoy_page, text="Convoy")
         self.pages.add(self.gold_page, text="Gold")
@@ -906,6 +907,7 @@ class App(AdvancedMixin, tk.Tk):
         self.pages.add(self.facilities_page, text="Functions")
         self.pages.add(self.deeds_page, text="Notable Deeds")
         self.pages.add(self.boons_page, text="Boons")
+        self.pages.add(self.random_page, text="Random")
         self.pages.add(self.flags_page, text="Flags")
 
         tab_menu = tk.Menu(self, tearoff=False)
@@ -932,9 +934,29 @@ class App(AdvancedMixin, tk.Tk):
         self._build_facilities()
         self._build_deeds()
         self._build_boons()
+        self._build_random()
         self._style_trees()
         self._enable_multi_select_all()
         self._update_dirty()
+
+    def _build_random(self):
+        card = ttk.Frame(self.random_page, style="Card.TFrame", padding=16)
+        card.pack(fill="x")
+        ttk.Label(card, text="Map RNG state", style="CardH3.TLabel").pack(anchor="w")
+        ttk.Label(card, text="State words in save order (X, Y, Z, W)",
+                  style="CardMuted.TLabel").pack(anchor="w", pady=(8, 4))
+        self.map_random_var = tk.StringVar(value="No save slot selected")
+        ttk.Entry(card, textvariable=self.map_random_var, state="readonly",
+                  font=self.f_mono, width=46).pack(anchor="w")
+
+    def refresh_random(self):
+        f = self.core_of()
+        if f is None:
+            self.map_random_var.set("No save slot selected")
+            return
+        state = f.map_random_state()
+        self.map_random_var.set("Unavailable for this slot" if state is None else
+                                " ".join(f"0x{word:08X}" for word in state))
 
     def _enable_multi_select_all(self):
         """Ctrl+A / Shift+drag on every list except the three row-pickers.
@@ -993,6 +1015,8 @@ class App(AdvancedMixin, tk.Tk):
         acts.grid(row=4, column=0, sticky="ew", pady=(8, 0))
         ttk.Button(acts, text="Add unit…", style="Small.TButton",
                    command=self.open_add_unit).pack(fill="x", pady=(0, 6))
+        ttk.Button(acts, text="Restore withdrawn unit", style="Small.TButton",
+                   command=self.revive_current_unit).pack(fill="x", pady=(0, 6))
         ttk.Button(acts, text="Change unit number…", style="Small.TButton",
                    command=self.open_unit_number).pack(fill="x", pady=(0, 6))
         ttk.Button(acts, text="Copy unit in…", style="Small.TButton",
@@ -1060,6 +1084,12 @@ class App(AdvancedMixin, tk.Tk):
         ttk.Label(hpbox, text="HP", style="StatName.TLabel").pack(anchor="w")
         self.maxhp_lbl = ttk.Label(hpbox, text="—", style="CardH1.TLabel")
         self.maxhp_lbl.pack(anchor="w")
+
+        seedrow = ttk.Frame(tab, style="Card.TFrame")
+        seedrow.pack(fill="x", pady=(12, 0))
+        ttk.Label(seedrow, text="Growth seed", style="CardMuted.TLabel").pack(side="left")
+        self.growth_seed_lbl = ttk.Label(seedrow, text="—", style="CardH3.TLabel")
+        self.growth_seed_lbl.pack(side="left", padx=(10, 0))
 
         ttk.Separator(tab).pack(fill="x", pady=16)
         gh = ttk.Frame(tab, style="Card.TFrame")
@@ -1673,9 +1703,12 @@ class App(AdvancedMixin, tk.Tk):
         return "break"
 
     def flash(self, msg: str, kind: str = "info"):
+        lbl = getattr(self, "status_lbl", None)
+        if lbl is None or not lbl.winfo_exists():
+            return                      # window already closing
         style = {"info": "Status.TLabel", "warn": "StatusWarn.TLabel",
                  "ok": "StatusOk.TLabel", "error": "StatusErr.TLabel"}[kind]
-        self.status_lbl.configure(text=msg, style=style)
+        lbl.configure(text=msg, style=style)
 
     def _mirror_changed(self):
         self._save_settings()
@@ -1768,6 +1801,10 @@ class App(AdvancedMixin, tk.Tk):
         return self.slot_paths[0]
 
     def _populate_slot_box(self):
+        # closing the window with a modal dialog open lets the pending edit
+        # callback run after the header is gone; nothing to update then
+        if not getattr(self, "slot_box", None) or not self.slot_box.winfo_exists():
+            return
         labels = []
         for pth in self.slot_paths:
             sv = self.files.get(pth)
@@ -2113,7 +2150,8 @@ class App(AdvancedMixin, tk.Tk):
                 continue
             if q and q not in f"{u.name} {u.pid} {u.job}".lower():
                 continue
-            tree.insert("", "end", iid=str(u.uid), text=" " + u.name,
+            label = u.name + (" (withdrawn)" if getattr(u, "withdrawn", False) else "")
+            tree.insert("", "end", iid=str(u.uid), text=" " + label,
                         image=self._dot(_name_color(u.name), 10),
                         values=(numbers.get(u.uid, '—'), u.level), tags=("enemy",) if enemy else ())
             shown += 1
@@ -2151,6 +2189,7 @@ class App(AdvancedMixin, tk.Tk):
             tree.delete(*tree.get_children())
         self.inv_tree.delete(*self.inv_tree.get_children())
         self.class_now.configure(text="—")
+        self.growth_seed_lbl.configure(text="—")
 
     def _current(self):
         if not self.sv or self.uid is None:
@@ -2184,6 +2223,8 @@ class App(AdvancedMixin, tk.Tk):
         self.exp_var.set(str(u.exp))
         self.exp_bar.set(min(u.exp, 100) / 100)
         self.maxhp_lbl.configure(text=str(u.max_hp) if u.max_hp else "—")
+        self.growth_seed_lbl.configure(
+            text="—" if u.growth_seed is None else f"0x{u.growth_seed:08X}")
         top = max(40, max(u.stats))
         for i, v in enumerate(self.stat_vars):
             v.set(str(u.stats[i]))
