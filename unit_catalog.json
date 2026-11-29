@@ -4043,6 +4043,61 @@
       "evidence": "Passed Leda Chapter 9 addition, deployment and progression checks; other contexts untested",
       "restriction": "",
       "route_scope": "Route/part eligibility unverified; this is not a natural recruitment event."
+    },
+    "b8255a42": {
+      "pid": "PID_カストール",
+      "name": "Castor",
+      "aliases": [
+        "49de007b",
+        "1068241c",
+        "3640792b",
+        "0efd304e",
+        "e7d258d2",
+        "6823f8df"
+      ],
+      "source_offset": "0xf640",
+      "person_serial": 0,
+      "source_flags": 32,
+      "class": "0886a9b9",
+      "class_key": "JID_ガーディアン",
+      "level": 1,
+      "hp": 25,
+      "masteries": [
+        [
+          0,
+          20
+        ],
+        [
+          1,
+          35
+        ],
+        [
+          9,
+          20
+        ],
+        [
+          12,
+          20
+        ]
+      ],
+      "items": [
+        "22fdd32b"
+      ],
+      "magic": [],
+      "skills": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "recruit_flag": "加入_カストール",
+      "met_flag": "面識_カストール",
+      "default_mount": "",
+      "evidence": "Passed Leda Chapter 9 deployment with Chosen Lance. Starts as a level-one Guardian; other contexts untested",
+      "restriction": "",
+      "route_scope": "Route/part eligibility unverified; this is not a natural recruitment event."
     }
   }
 }
