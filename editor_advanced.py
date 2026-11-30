@@ -517,7 +517,8 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
         bar = ttk.Frame(cbox, style="Card.TFrame")
         bar.pack(fill="x")
         ttk.Label(bar, text="Classes this unit has", style="CardH3.TLabel").pack(side="left")
-        for text, cmd in (("Set exp…", self.set_class_exp), ("Add…", self.add_class),
+        for text, cmd in (("Max exp", self.max_class_exp), ("Set exp…", self.set_class_exp),
+                          ("Add / remove…", self.add_class),
                           ("Swap…", self.swap_class), ("Remove", self.remove_class),
                           ("Set current", self.set_current_class)):
             ttk.Button(bar, text=text, style="Small.TButton", command=cmd).pack(side="right",
@@ -548,8 +549,9 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
         ttk.Label(bar2, text="Weapon masteries", style="CardH3.TLabel").pack(side="left")
         self.mas_sel_lbl = ttk.Label(bar2, text="", style="CardMuted.TLabel")
         self.mas_sel_lbl.pack(side="left", padx=(10, 0))
-        for text, cmd in (("Set rank…", self.set_mastery_rank), ("Set exp…", self.set_mastery_exp),
-                          ("Add…", self.add_mastery), ("Remove", self.remove_mastery)):
+        for text, cmd in (("Max exp", self.max_mastery_exp),
+                          ("Set rank…", self.set_mastery_rank), ("Set exp…", self.set_mastery_exp),
+                          ("Add / remove…", self.add_mastery), ("Remove", self.remove_mastery)):
             ttk.Button(bar2, text=text, style="Small.TButton", command=cmd).pack(side="right",
                                                                                padx=(6, 0))
         self.mas_tree = ttk.Treeview(mbox, columns=("rank", "exp", "next"),
@@ -766,23 +768,145 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
                 else f"{len(entries)} classes' exp → {val}")
         self._core_edit(edit, what)
 
+    def _checklist(self, title: str, rows, toggle, internal: bool = False):
+        """Searchable checklist window that stays open.  rows(show_internal)
+        gives [(key, name, secondary, ticked)]; clicking a row calls
+        toggle(key, ticked) at once, then the list is redrawn."""
+        win = tk.Toplevel(self)
+        win.title(title)
+        win.transient(self)
+        self.place_dialog(win, 560, 560)
+        win.configure(background=self.p["bg"])
+        top = ttk.Frame(win, padding=10)
+        top.pack(fill="x")
+        ent = ttk.Entry(top)
+        ent.pack(side="left", fill="x", expand=True)
+        show_all = tk.BooleanVar(value=False)
+        bar = ttk.Frame(win, padding=(10, 6))
+        bar.pack(side="bottom", fill="x")
+        ttk.Label(bar, text="Click to tick (add) or untick (remove). "
+                            "Ctrl+Z undoes each change.").pack(side="left")
+        ttk.Button(bar, text="Close", style="Accent.TButton",
+                   command=win.destroy).pack(side="right")
+        tree = ttk.Treeview(win, columns=("sec",), show="tree headings", selectmode="browse")
+        tree.heading("#0", text="Name", anchor="w")
+        tree.heading("sec", text="Internal id", anchor="w")
+        tree.column("#0", width=300)
+        tree.column("sec", width=210)
+        sb = ttk.Scrollbar(win, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=sb.set)
+        tree.pack(side="left", fill="both", expand=True, padx=(10, 0))
+        sb.pack(side="left", fill="y", padx=(0, 10))
+        state = {}
+
+        def fill(*_a):
+            q = ent.get().strip().lower()
+            top_row = tree.yview()[0]
+            tree.delete(*tree.get_children())
+            state.clear()
+            for key, name, sec, ticked in rows(show_all.get()):
+                if q and q not in str(name).lower() and q not in str(sec).lower():
+                    continue
+                iid = tree.insert("", "end", values=(sec,),
+                                  text=("☑  " if ticked else "☐  ") + str(name))
+                state[iid] = (key, ticked)
+            tree.yview_moveto(top_row)
+
+        def flip(iid):
+            if iid not in state:
+                return
+            key = state[iid][0]
+            pos = tree.index(iid)
+            toggle(*state[iid])
+            fill()
+            kids = tree.get_children()
+            again = next((i for i in kids if state[i][0] == key),
+                         kids[min(pos, len(kids) - 1)] if kids else None)
+            if again:
+                tree.selection_set(again)
+                tree.focus(again)
+
+        def click(e):
+            if tree.identify_region(e.x, e.y) in ("tree", "cell"):
+                flip(tree.identify_row(e.y))
+
+        if internal:
+            ttk.Checkbutton(top, text="Internal classes", variable=show_all,
+                            command=fill).pack(side="left", padx=(10, 0))
+        ent.bind("<KeyRelease>", fill)
+        tree.bind("<ButtonRelease-1>", click)
+        tree.bind("<space>", lambda e: flip(tree.focus()))
+        tree.bind("<Return>", lambda e: flip(tree.focus()))
+        fill()
+        ent.focus_set()
+
+    def _unit_at(self, uid: int):
+        return next((x for x in self._core_units() if x.start == uid), None)
+
     def add_class(self):
+        """Checklist of every class: ticking adds it to the unit at once,
+        unticking removes it (never the current class)."""
         u = self._cls_unit()
         if u is None:
+            self.flash("Pick a unit first.", "info")
             return
-        have = {c[0] for c in u.classes}
-        rows = [r for r in self._class_rows() if r[0] not in have]
-        cid = self._picker("Add a class", rows)
-        if cid is None:
+        uid = u.start
+
+        def rows(show_all):
+            v = self._unit_at(uid)
+            have = {c[0] for c in v.classes} if v else set()
+            return [(cid, name, jp, cid in have) for cid, name, jp in self._class_rows()
+                    if show_all or cid in have or jobs()[cid].get("en")]
+
+        def toggle(cid, ticked):
+            v = self._unit_at(uid)
+            if v is None:
+                return
+            if ticked and cid == v.klass:
+                self.flash("That is the unit's current class. Change the current "
+                           "class first.", "warn")
+                return
+
+            def edit(g):
+                w = next((x for x in g.units() if x.start == uid), None)
+                if w is None or any(c[0] == cid for c in w.classes) != ticked:
+                    return None
+                classes = ([c for c in w.classes if c[0] != cid] if ticked
+                           else list(w.classes) + [(cid, 0, 4)])
+                return core.with_lists(g, w, w.masteries, classes)
+
+            self._core_edit(edit, f"{'Removed' if ticked else 'Added'} class "
+                                  f"{class_label(cid)}")
+
+        self._checklist(f"Classes — {unit_name(u.person)}", rows, toggle, internal=True)
+
+    def max_class_exp(self):
+        """Selected classes (every class if none is selected) to their Master at exp."""
+        u = self._cls_unit()
+        if u is None:
+            self.flash("Pick a unit first.", "info")
             return
+        entries = self._class_entries() or list(range(len(u.classes)))
+        want = {i: class_mastery.master_at(class_jp(u.classes[i][0])) for i in entries}
+        unknown = sum(1 for v in want.values() if v is None)
 
         def edit(g):
             v = next((x for x in g.units() if x.start == u.start), None)
-            if v is None or any(c[0] == cid for c in v.classes):
+            if v is None:
                 return None
-            return core.with_lists(g, v, v.masteries, list(v.classes) + [(cid, 0, 4)])
+            classes = list(v.classes)
+            for i, at in want.items():
+                if at is not None and i < len(classes):
+                    classes[i] = (classes[i][0], min(at, 255), classes[i][2])
+            if classes == list(v.classes):
+                return None
+            return core.with_lists(g, v, v.masteries, classes)
 
-        self._core_edit(edit, f"Added class {class_label(cid)}")
+        n = len(entries) - unknown
+        what = f"{n} class{'es' if n != 1 else ''} → Master at exp"
+        if unknown:
+            what += f" ({unknown} with no known Master at value left alone)"
+        self._core_edit(edit, what)
 
     def swap_class(self):
         u = self._cls_unit()
@@ -943,28 +1067,61 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
         self._core_edit(edit, what)
 
     def add_mastery(self):
+        """Checklist of the 13 weapon masteries: tick adds (exp 0), untick removes."""
         u = self._cls_unit()
         if u is None:
+            self.flash("Pick a unit first.", "info")
             return
-        have = {m[0] for m in u.masteries}
-        rows = [(i, MASTERIES[i][0], MASTERIES[i][1]) for i in range(len(MASTERIES))
-                if i not in have]
-        if not rows:
-            self.flash("The unit already has every weapon mastery.", "info")
+        uid = u.start
+
+        def rows(_show_all):
+            v = self._unit_at(uid)
+            have = {m[0] for m in v.masteries} if v else set()
+            return [(i, MASTERIES[i][0], MASTERIES[i][1], i in have)
+                    for i in range(len(MASTERIES))]
+
+        def toggle(idx, ticked):
+            self._mas_keep = (uid, {idx}) if not ticked else (None, ())
+
+            def edit(g):
+                w = next((x for x in g.units() if x.start == uid), None)
+                if w is None or any(m[0] == idx for m in w.masteries) != ticked:
+                    return None
+                mas = ([m for m in w.masteries if m[0] != idx] if ticked
+                       else sorted(list(w.masteries) + [(idx, 0)]))
+                return core.with_lists(g, w, mas, list(w.classes))
+
+            self._core_edit(edit, f"{'Removed' if ticked else 'Added'} mastery "
+                                  f"{MASTERIES[idx][0]}")
+
+        self._checklist(f"Weapon masteries — {unit_name(u.person)}", rows, toggle)
+
+    def max_mastery_exp(self):
+        """Selected masteries (every one if none is selected) to the top rank."""
+        u = self._cls_unit()
+        if u is None:
+            self.flash("Pick a unit first.", "info")
             return
-        idx = self._picker("Add a weapon mastery", rows)
-        if idx is None:
+        entries = self._mastery_entries() or list(range(len(u.masteries)))
+        if not entries:
+            self.flash("This unit has no weapon masteries yet.", "info")
             return
-        self._mas_keep = (u.start, {idx})
+        top = RANK_EXP[-1]
+        self._remember_masteries(u, entries)
 
         def edit(g):
             v = next((x for x in g.units() if x.start == u.start), None)
             if v is None:
                 return None
-            mas = sorted(list(v.masteries) + [(idx, 0)])
+            mas = list(v.masteries)
+            for i in entries:
+                if i < len(mas):
+                    mas[i] = (mas[i][0], max(mas[i][1], top))
+            if mas == list(v.masteries):
+                return None
             return core.with_lists(g, v, mas, list(v.classes))
 
-        self._core_edit(edit, f"Added mastery {MASTERIES[idx][0]}")
+        self._core_edit(edit, f"{len(entries)} masteries → {RANKS[-1]} ({top} exp)")
 
     def remove_mastery(self):
         u = self._cls_unit()
@@ -1801,15 +1958,19 @@ def remove_current_unit(self):
 
 
 # ------------------------------------------------------------ convoy extras
-def add_convoy_item_ui(self):
+def add_convoy_item_ui(self, iid=None):
+    """Add to the convoy; a dragged-in item skips the pickers and uses the Quantity box."""
     if not self.sv:
         return
-    rows = [(h, layer.item_label(h, m), m.get("jp", "")) for h, m in layer.item_ids().items()]
-    rows.sort(key=lambda r: str(r[1]).lower())
-    iid = self._picker("Add to the convoy", rows)
     if iid is None:
-        return
-    qty = _ask_number(self, "Quantity", "How many?", 1, 999)
+        rows = [(h, layer.item_label(h, m), m.get("jp", "")) for h, m in layer.item_ids().items()]
+        rows.sort(key=lambda r: str(r[1]).lower())
+        iid = self._picker("Add to the convoy", rows)
+        if iid is None:
+            return
+        qty = _ask_number(self, "Quantity", "How many?", 1, 999)
+    else:
+        qty = self._qty()
     if not qty:
         return
     conv = layer.live_convoy(bytes(self.sv.payload))
@@ -1839,40 +2000,106 @@ def add_convoy_item_ui(self):
     self.refresh_convoy()
 
 
-def fill_materials_ui(self):
-    """Put every forging/cooking material in the convoy at one quantity."""
+MATERIALS = "Materials"
+
+
+def _bulk_vars(self) -> dict:
+    if not hasattr(self, "bulk_vars"):
+        kinds = [k for k in layer.ITEM_KINDS if k not in ("Weapon", "Item")] + [MATERIALS]
+        self.bulk_vars = {k: tk.BooleanVar(value=False) for k in kinds}
+    return self.bulk_vars
+
+
+def _bulk_label(self):
+    n = sum(v.get() for v in _bulk_vars(self).values())
+    self.bulk_btn.configure(text=f"Types ({n}) ▾" if n else "Types ▾")
+
+
+def bulk_types_popup(self):
+    """Drop-down checklist of types for Add ticked…; stays open while ticking,
+    closes on Escape or a click outside it."""
+    btn = self.bulk_btn
+    pop = tk.Toplevel(self)
+    pop.overrideredirect(True)
+    pop.configure(background=self.p["border"])
+    inner = ttk.Frame(pop, style="Card.TFrame", padding=(10, 8))
+    inner.pack(padx=1, pady=1)
+    vars_ = _bulk_vars(self)
+    for k, v in vars_.items():
+        ttk.Checkbutton(inner, text=k, variable=v, style="Card.TCheckbutton",
+                        command=lambda: _bulk_label(self)).pack(anchor="w", pady=1)
+
+    def every(on):
+        for v in vars_.values():
+            v.set(on)
+        _bulk_label(self)
+
+    row = ttk.Frame(inner, style="Card.TFrame")
+    row.pack(fill="x", pady=(8, 0))
+    ttk.Button(row, text="All", style="Small.TButton",
+               command=lambda: every(True)).pack(side="left")
+    ttk.Button(row, text="None", style="Small.TButton",
+               command=lambda: every(False)).pack(side="left", padx=(6, 0))
+    pop.update_idletasks()
+    y = btn.winfo_rooty() + btn.winfo_height()
+    if y + pop.winfo_reqheight() > self.winfo_screenheight():
+        y = btn.winfo_rooty() - pop.winfo_reqheight()
+    pop.geometry(f"+{btn.winfo_rootx()}+{y}")
+
+    def click(e):
+        x, y = e.x_root - pop.winfo_rootx(), e.y_root - pop.winfo_rooty()
+        if not (0 <= x < pop.winfo_width() and 0 <= y < pop.winfo_height()):
+            pop.destroy()
+
+    pop.bind("<ButtonPress-1>", click, add="+")
+    pop.bind("<Escape>", lambda e: pop.destroy())
+    pop.grab_set()
+    pop.focus_set()
+
+
+def add_convoy_bulk_ui(self):
+    """Every item of the ticked types (and/or every material) in one edit."""
     if not self.sv:
         return
-    mats = layer.material_ids()
-    if not mats:
-        self.flash("No materials found in the item list.", "error")
+    chosen = [k for k, v in _bulk_vars(self).items() if v.get()]
+    if not chosen:
+        self.flash("Tick one or more types under Types ▾ first.", "warn")
         return
     try:
         start = int(self.qty_var.get())
     except (AttributeError, ValueError):
-        start = 99
-    qty = _ask_number(self, "All materials",
-                      f"Quantity for each of the {len(mats)} materials\n"
-                      "(ores, meat, fish, plants, leaves, manure).\n"
-                      "Each goes into its own convoy slot; stacks you\n"
-                      "already have are set to it.", max(1, start), 999)
+        start = 1
+    label = ", ".join(chosen)
+    qty = _ask_number(self, "Add ticked types",
+                      f"Quantity for each item of: {label}.\n"
+                      "Each item goes in at its highest forge level;\n"
+                      "gear that doesn't stack takes one slot per copy.", max(1, start), 999)
     if not qty:
         return
-    got = {}
+    ids = [i for k in chosen if k != MATERIALS for i in layer.strongest_of_kind(k)]
+    gear = sum(qty for i in ids if not layer.stacks(i))
+    room = layer.convoy_free_gear_slots(bytes(self.sv.payload))
+    if gear > room:
+        self.flash(f"That needs {gear} convoy slots and there is room for {room}. "
+                   "Lower the quantity, tick fewer types or remove some items first.", "warn")
+        return
+    res = {}
 
     def run(f):
-        res = layer.fill_materials(f.payload, qty)
-        got.setdefault("r", res)
-        return f.payload if any(res[:3]) else None
+        n = sum(1 for i in ids if layer.add_convoy_slot(f.payload, i, qty))
+        mats = layer.fill_materials(f.payload, qty) if MATERIALS in chosen else (0, 0, 0, 0)
+        res.setdefault("r", (n, mats))
+        return f.payload if n or any(mats[:3]) else None
 
-    if self._core_edit(run, f"Convoy: all materials ×{qty}"):
-        kept, added, moved, blocked = got.get("r", (0, 0, 0, 0))
-        msg = f"Materials ×{qty}: {added} added, {kept} set"
-        if moved:
-            msg += f", {moved} moved into their own slots"
-        if blocked:
-            msg += f" — {blocked} skipped (their slot holds another item)"
-        self.flash(msg + " — Ctrl+S to write it.", "warn" if blocked else "ok")
+    if self._core_edit(run, f"Convoy: all {label} ×{qty}"):
+        n, (kept, added, _moved, blocked) = res.get("r", (0, (0, 0, 0, 0)))
+        skipped = len(ids) - n + blocked
+        msg = f"Added {n + added} items ×{qty} ({label})"
+        if kept:
+            msg += f", {kept} material stacks set"
+        if skipped:
+            msg += f" — {skipped} skipped (their slot holds another item)"
+        self.flash(msg + " — Ctrl+S to write it.", "warn" if skipped else "ok")
     self.refresh_convoy()
 
 
@@ -1895,5 +2122,5 @@ for _name in ("push_undo", "undo", "redo", "snapshot_root", "take_snapshot",
               "assign_battalion", "remove_battalion", "copy_unit_in",
               "remove_current_unit", "revive_current_unit",
               "add_convoy_item_ui", "remove_convoy_item_ui",
-              "fill_materials_ui"):
+              "add_convoy_bulk_ui", "bulk_types_popup"):
     setattr(AdvancedMixin, _name, globals()[_name])

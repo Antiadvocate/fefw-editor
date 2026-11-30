@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import struct
 
 import fefw_core as core
@@ -534,6 +535,23 @@ def material_ids() -> list:
                 break
         _MATERIALS = out if inside else []
     return _MATERIALS
+
+
+def strongest_of_kind(kind: str) -> list:
+    """One id per item of a type (Sword, Lance, Accessory…), at its highest
+    forge level.  Internal ids (chapter copies, cutscene props, enemy-only
+    variants with "_" or brackets in the name) are left out."""
+    best: dict = {}
+    for iid, meta in item_ids().items():
+        jp = meta.get("jp") or ""
+        if is_shadow(meta) or item_kind(meta) != kind or re.search(r"[_|（(]", jp):
+            continue
+        m = re.search(r"＋([０-９0-9]+)$", jp)
+        lvl = int(m.group(1)) if m else 0
+        base = jp[:m.start()] if m else jp
+        if base not in best or lvl > best[base][0]:
+            best[base] = (lvl, iid)
+    return [iid for _lvl, iid in best.values()]
 
 
 def fill_materials(payload: bytearray, qty: int) -> "tuple[int, int, int, int]":
