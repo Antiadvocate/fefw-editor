@@ -1124,7 +1124,12 @@ class App(AdvancedMixin, tk.Tk):
         ttk.Separator(tab).pack(fill="x", pady=16)
         gh = ttk.Frame(tab, style="Card.TFrame")
         gh.pack(fill="x", pady=(0, 10))
-        ttk.Label(gh, text="Points gained from level-ups", style="CardH3.TLabel").pack(anchor="w")
+        ghead = ttk.Frame(gh, style="Card.TFrame")
+        ghead.pack(fill="x")
+        ttk.Label(ghead, text="Points gained from level-ups", style="CardH3.TLabel").pack(side="left")
+        self.match_level_btn = ttk.Button(ghead, text="+1 per level (match level)",
+                                          style="Small.TButton", command=self.stats_match_level)
+        self.match_level_btn.pack(side="right")
         ttk.Label(gh, style="CardFaint.TLabel", wraplength=700, justify="left",
                   text="These are what the unit has gained from levelling, not the totals "
                        "shown in game: the game adds them to the unit's class and personal "
@@ -2279,6 +2284,7 @@ class App(AdvancedMixin, tk.Tk):
         enemy = is_enemy(u)
         for sp in self._stat_spins:
             sp.configure(state="disabled" if enemy else "normal")
+        self.match_level_btn.configure(state="disabled" if enemy else "normal")
         if enemy:
             self.copies_chip.configure(text="🔒 Enemy / NPC — read-only", style="ChipWarn.TLabel")
         else:
@@ -2387,6 +2393,38 @@ class App(AdvancedMixin, tk.Tk):
             new = max(1, min(999, r.max_hp + delta))
             r.set_hp(new, sv.payload)
             r.max_hp = new
+
+    def stats_match_level(self):
+        """Every stat gained to the unit's level (a level 10 unit: 10 in each),
+        as if each level gave exactly +1 to all of them.  Higher ones come down too."""
+        u = self._current()
+        if not u:
+            return
+        self._commit_form()
+        if all(v == u.level for v in u.stats):
+            self.flash(f"{u.name}: every stat gained is already {u.level}.")
+            return
+
+        def fn(r, sv):
+            new = [r.level] * len(r.stats)
+            if new == list(r.stats):
+                return False
+            self._move_max_hp(r, sv, new[0] - r.stats[0])
+            for k, val in enumerate(new):
+                r.set_stat(k, val, sv.payload)
+                r.stats[k] = val
+        n, s = self._edit_units(fn)
+        if not n:
+            return
+        self._shown.update(dict(enumerate(u.stats)))
+        top = max(40, max(u.stats))
+        for k, v in enumerate(self.stat_vars):
+            v.set(str(u.stats[k]))
+            self.stat_bars[k].set(u.stats[k] / top)
+        self.maxhp_lbl.configure(text=str(u.max_hp) if u.max_hp else "—")
+        self._update_copies_chip(u)
+        self.flash(f"{u.name}: every stat gained → {u.level} "
+                   f"({self._where(n, s)})", "ok")
 
     def sync_copies(self):
         u = self._current()

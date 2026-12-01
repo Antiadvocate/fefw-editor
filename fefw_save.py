@@ -759,6 +759,7 @@ SLOT_PREFIXES = ("Auto", "Chapter_", "Route_", "Part_")
 
 
 _BAK_N = re.compile(r"\.bak(\d+)$")
+MAX_BACKUPS = 10        # per slot: the original .bak plus the newest numbered ones
 
 
 def numbered_backups(path: str) -> list[tuple[int, str]]:
@@ -784,9 +785,10 @@ def write_backup(path: str) -> str | None:
     ``<slot>.bak`` is the untouched original: written by the first save and
     never replaced.  Every later save keeps what was on disk just before it as
     ``<slot>.bak1``, ``.bak2``... (highest = newest), so a game auto-save that
-    landed between two editor saves is never lost.  Nothing is renamed or
-    deleted, and the next number is one past the highest present, so deleting
-    old backups by hand never makes a new one overwrite another.  A copy that
+    landed between two editor saves is never lost.  Only the newest
+    MAX_BACKUPS - 1 numbered copies are kept; older ones are deleted.  Nothing
+    is renamed, and the next number is one past the highest present, so a new
+    backup never overwrites another.  A copy that
     is byte-for-byte the newest backup already kept is skipped.  A ``.bak``
     left by an older version is kept as the original.  Returns the path
     written, or None when nothing needed keeping.
@@ -812,6 +814,11 @@ def write_backup(path: str) -> str | None:
     with open(tmp, "wb") as fh:
         fh.write(data)
     os.replace(tmp, target)
+    for _n, old in numbered_backups(path)[:-(MAX_BACKUPS - 1)]:
+        try:
+            os.remove(old)
+        except OSError:
+            pass
     return target
 
 

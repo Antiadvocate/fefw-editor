@@ -9,8 +9,9 @@ library, or a ready-made Windows `.exe`.
 > your own backup. The first save next to each slot also keeps the untouched
 > original as `<slot>.bak`, and every save after that keeps the copy it replaced
 > as `<slot>.bak1`, `.bak2` and so on (highest number = newest), so a game
-> auto-save that landed between two editor saves is never lost. Backups are
-> never deleted or renamed; clear out old ones yourself when you like.
+> auto-save that landed between two editor saves is never lost. Each slot keeps
+> at most 10 backups: the original `.bak` and the 9 newest numbered ones; older
+> numbered backups are deleted when a new one is made.
 
 ![Units page](docs/units.png)
 

@@ -660,6 +660,12 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
         jp = class_jp(cid)
         self.cur_class_lbl.configure(text=cur)
         self.cur_class_jp.configure(text=jp if jp and jp != cur else "")
+        if cid not in {c[0] for c in u.classes}:
+            # the game can leave a unit's current class out of its learned list
+            # (fresh records such as Guzran's after a part change)
+            self.cls_tree.insert("", "end", iid="current",
+                                 text=f"{cur}  (current; not in the learned list)",
+                                 values=("—", _master_label(cid), "", "●"))
         for i, (klass, value, flags) in enumerate(u.classes):
             self.cls_tree.insert("", "end", text=class_label(klass),
                                  values=(value, _master_label(klass), flags,
@@ -706,7 +712,7 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
 
     def set_current_class(self):
         u = self._cls_unit()
-        sel = self.cls_tree.selection()
+        sel = [i for i in self.cls_tree.selection() if i.isdigit()]
         if u is None or not sel:
             return
         klass = u.classes[int(sel[0])][0]
@@ -770,7 +776,8 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
 
     def _checklist(self, title: str, rows, toggle, internal: bool = False):
         """Searchable checklist window that stays open.  rows(show_internal)
-        gives [(key, name, secondary, ticked)]; clicking a row calls
+        gives [(key, name, secondary, ticked[, group])]; rows with a group sit
+        under its header, in first-seen order.  Clicking a row calls
         toggle(key, ticked) at once, then the list is redrawn."""
         win = tk.Toplevel(self)
         win.title(title)
@@ -804,10 +811,16 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
             top_row = tree.yview()[0]
             tree.delete(*tree.get_children())
             state.clear()
-            for key, name, sec, ticked in rows(show_all.get()):
+            heads = {}
+            for key, name, sec, ticked, *group in rows(show_all.get()):
                 if q and q not in str(name).lower() and q not in str(sec).lower():
                     continue
-                iid = tree.insert("", "end", values=(sec,),
+                parent = ""
+                if group and group[0]:
+                    if group[0] not in heads:
+                        heads[group[0]] = tree.insert("", "end", text=group[0], open=True)
+                    parent = heads[group[0]]
+                iid = tree.insert(parent, "end", values=(sec,),
                                   text=("☑  " if ticked else "☐  ") + str(name))
                 state[iid] = (key, ticked)
             tree.yview_moveto(top_row)
@@ -816,12 +829,10 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
             if iid not in state:
                 return
             key = state[iid][0]
-            pos = tree.index(iid)
             toggle(*state[iid])
             fill()
-            kids = tree.get_children()
-            again = next((i for i in kids if state[i][0] == key),
-                         kids[min(pos, len(kids) - 1)] if kids else None)
+            kids = list(state)
+            again = next((i for i in kids if state[i][0] == key), None)
             if again:
                 tree.selection_set(again)
                 tree.focus(again)
@@ -855,8 +866,11 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
         def rows(show_all):
             v = self._unit_at(uid)
             have = {c[0] for c in v.classes} if v else set()
-            return [(cid, name, jp, cid in have) for cid, name, jp in self._class_rows()
-                    if show_all or cid in have or jobs()[cid].get("en")]
+            order = class_mastery.CATEGORIES + ["Other"]
+            out = [(cid, name, jp, cid in have, class_mastery.category(jp) or "Other")
+                   for cid, name, jp in self._class_rows()
+                   if show_all or cid in have or jobs()[cid].get("en")]
+            return sorted(out, key=lambda r: order.index(r[4]))
 
         def toggle(cid, ticked):
             v = self._unit_at(uid)
@@ -910,7 +924,7 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
 
     def swap_class(self):
         u = self._cls_unit()
-        sel = self.cls_tree.selection()
+        sel = [i for i in self.cls_tree.selection() if i.isdigit()]
         if u is None or not sel:
             return
         entry = int(sel[0])
