@@ -2149,6 +2149,8 @@ class App(AdvancedMixin, tk.Tk):
         """
         if self._read_only():
             return 0, 0
+        depth = len(getattr(self, "_undo_stack", []))
+        redo = list(getattr(self, "_redo_stack", []))
         self.push_undo()
         copies, touched = 0, []
         for sv in self._targets():
@@ -2159,6 +2161,9 @@ class App(AdvancedMixin, tk.Tk):
             if hit:
                 copies += hit
                 touched.append(sv)
+        if not touched and len(getattr(self, "_undo_stack", [])) > depth:
+            self._undo_stack.pop()          # nothing changed: no empty undo step
+            self._redo_stack[:] = redo
         self._touch(touched)
         return copies, len(touched)
 

@@ -224,6 +224,7 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
         self.refresh_fast_travel()
         self.refresh_facilities()
         self.refresh_deeds()
+        self.refresh_mounts()
         self.refresh_boons()
         self.refresh_random()
 
@@ -1768,43 +1769,65 @@ def _build_mounts(self):
     ttk.Label(left, text="Battalions & mounts", style="CardH3.TLabel").pack(anchor="w")
     ttk.Label(left, style="CardMuted.TLabel", wraplength=520, justify="left",
               text="Each unit carries one battalion (and, for mounted classes, one mount) at "
-                   "the end of its record. Pick from the pool this save holds.").pack(
+                   "the end of its record. Pick from the stable and battalions this save "
+                   "holds, or add a mount to the stable and assign it in game.").pack(
         anchor="w", pady=(2, 8))
     self.mount_tree = scrolled_tree(left, columns=("bat", "mount"), show="tree headings",
                                     selectmode="browse")
     self.mount_tree.heading("#0", text="Unit", anchor="w")
     self.mount_tree.heading("bat", text="Battalion", anchor="w")
     self.mount_tree.heading("mount", text="Mount", anchor="w")
-    self.mount_tree.column("#0", width=190)
-    self.mount_tree.column("bat", width=230)
-    self.mount_tree.column("mount", width=140)
+    self.mount_tree.column("#0", width=170)
+    self.mount_tree.column("bat", width=150)
+    self.mount_tree.column("mount", width=190)
     self.mount_tree.container.pack(fill="both", expand=True)
 
     right = ttk.Frame(pane, style="Card.TFrame", padding=12)
-    pane.add(right, weight=2)
-    ttk.Label(right, text="This save's pool", style="CardH3.TLabel").pack(anchor="w")
-    self.pool_tree = scrolled_tree(right, columns=("kind", "id"), show="tree headings",
+    pane.add(right, weight=3)
+    ttk.Label(right, text="Stable & battalions", style="CardH3.TLabel").pack(anchor="w")
+    self.pool_tree = scrolled_tree(right, columns=("kind", "rider", "bonds"), show="tree headings",
                                    selectmode="browse")
     self.pool_tree.heading("#0", text="Entry", anchor="w")
     self.pool_tree.heading("kind", text="Kind", anchor="w")
-    self.pool_tree.heading("id", text="Record id", anchor="w")
-    self.pool_tree.column("#0", width=90)
-    self.pool_tree.column("kind", width=80)
-    self.pool_tree.column("id", width=190)
+    self.pool_tree.heading("rider", text="Carried by", anchor="w")
+    self.pool_tree.heading("bonds", text="Bond points", anchor="w")
+    self.pool_tree.column("#0", width=190)
+    self.pool_tree.column("kind", width=90)
+    self.pool_tree.column("rider", width=110)
+    self.pool_tree.column("bonds", width=160)
     self.pool_tree.container.pack(fill="both", expand=True, pady=(6, 6))
     row = ttk.Frame(right, style="Card.TFrame")
     row.pack(fill="x")
-    ttk.Button(row, text="Assign to unit", style="Small.TButton",
-               command=self.assign_battalion).pack(side="left")
-    ttk.Button(row, text="Clear unit's", style="Small.TButton",
-               command=lambda: self.assign_battalion(clear=True)).pack(side="left", padx=(6, 0))
-    ttk.Button(row, text="Remove from pool", style="Small.TButton",
-               command=self.remove_battalion).pack(side="left", padx=(6, 0))
+    for text, cmd in (("Assign to unit", self.assign_battalion),
+                      ("Clear battalion", lambda: self.assign_battalion(clear=True)),
+                      ("Clear mount", self.clear_mount),
+                      ("Remove battalion", self.remove_battalion)):
+        ttk.Button(row, text=text, style="Small.TButton", command=cmd).pack(side="left",
+                                                                           padx=(0, 6))
+    row2 = ttk.Frame(right, style="Card.TFrame")
+    row2.pack(fill="x", pady=(6, 0))
+    ttk.Button(row2, text="Add to stable…", style="Small.TButton",
+               command=self.add_mount_ui).pack(side="left")
+    ttk.Button(row2, text="Set bond…", style="Small.TButton",
+               command=self.set_mount_bond_ui).pack(side="left", padx=(6, 0))
+    ttk.Label(right, style="CardFaint.TLabel", wraplength=460, justify="left",
+              text="Mount names come from the game's ride table. Bond points are stored per "
+                   "rider, 20 points per level (from an in-game check: 10 = Lv 1½, 30 = Lv 2½), "
+                   "so 80 is level 5. Inferred: "
+                   "adding mounts (any type, including ones the game never offers), bonds and "
+                   "mount assignment are untested in game, so check after loading."
+              ).pack(anchor="w", pady=(8, 0))
+
+
+def _serial_names(self) -> dict[int, str]:
+    import unit_entries
+    return {row["person_serial"]: unit_name(p) for p, row in unit_entries.catalog().items()}
 
 
 def refresh_mounts(self):
     if not hasattr(self, "mount_tree"):
         return
+    keep_uid, keep_pool = _mount_unit(self), self.pool_tree.selection()
     self.mount_tree.delete(*self.mount_tree.get_children())
     self.pool_tree.delete(*self.pool_tree.get_children())
     self._mount_rows, self._pool_rows = {}, {}
@@ -1813,29 +1836,56 @@ def refresh_mounts(self):
     bat_by_unit = {}
     for l in layer.battalions(self.sv.payload):
         bat_by_unit.setdefault(l.owner, l)
+    by_number = {}
     for u in layer.find_units(self.sv.payload):
         g = layer.unit_gear(self.sv.payload, u.uid)
+        if g:
+            by_number[g.unit_number] = u.name
         bat = bat_by_unit.get((g.unit_number if g else -1))
         bat_txt = ("Battalion row %d" % bat.row) if bat else "—"
-        mnt = ("Mount #%d" % g.ride.serial) if (g and g.ride) else "—"
-        iid = self.mount_tree.insert("", "end", text=u.name,
-                                     values=(bat_txt, mnt))
+        mnt = layer.ride_label(g.ride) if (g and g.ride) else "—"
+        iid = self.mount_tree.insert("", "end", text=u.name, values=(bat_txt, mnt))
         self._mount_rows[iid] = u.uid
+        if u.uid == keep_uid:
+            self.mount_tree.selection_set(iid)
+    serials = _serial_names(self)
     for i, l in enumerate(layer.battalions(self.sv.payload)):
-        iid = self.pool_tree.insert("", "end", text=f"#{i + 1}", values=("Battalion", hex(l.id)),
+        iid = self.pool_tree.insert("", "end", text=f"Battalion row {l.row}",
+                                    values=("Battalion", by_number.get(l.owner, "—"), ""),
                                     iid="b%d" % i)
         self._pool_rows[iid] = ("battalion", i)
     for i, r in enumerate(layer.mounts(self.sv.payload)):
-        iid = self.pool_tree.insert("", "end", text=f"#{i + 1}", values=("Mount", hex(r.id)),
+        meta = layer.ride_names().get(r.id) or {}
+        bonds = ", ".join(f"{serials.get(s, '#%d' % s)} {pts} (Lv {layer.bond_level(pts):.1f})"
+                          for s, pts in layer.ride_bonds(r))
+        iid = self.pool_tree.insert("", "end", text=layer.ride_label(r),
+                                    values=(meta.get("type") or "Mount",
+                                            by_number.get(r.owner, "—") if r.owner else "—",
+                                            bonds or "—"),
                                     iid="m%d" % i)
         self._pool_rows[iid] = ("mount", i)
+    self.pool_tree.selection_set([i for i in keep_pool if self.pool_tree.exists(i)])
+
+
+def _mount_unit(self):
+    sel = self.mount_tree.selection() if hasattr(self, "mount_tree") else ()
+    return getattr(self, "_mount_rows", {}).get(sel[0] if sel else None)
+
+
+def _pool_pick(self):
+    psel = self.pool_tree.selection() if hasattr(self, "pool_tree") else ()
+    return self._pool_rows.get(psel[0], (None, None)) if psel else (None, None)
 
 
 def assign_battalion(self, clear: bool = False):
-    sel = self.mount_tree.selection() if hasattr(self, "mount_tree") else ()
-    uid = getattr(self, "_mount_rows", {}).get(sel[0] if sel else None)
+    uid = _mount_unit(self)
     if uid is None or not self.sv:
         self.flash("Pick a unit on the Mounts page first.", "info")
+        return
+    kind, idx = (None, None) if clear else _pool_pick(self)
+    if kind == "mount":
+        self._core_edit(lambda f: (layer.assign_mount(f.payload, uid, idx) and f.payload) or None,
+                        f"Mount → {layer.ride_label(layer.mounts(self.sv.payload)[idx])}")
         return
     legion = None
     ride = None
@@ -1847,13 +1897,8 @@ def assign_battalion(self, clear: bool = False):
     if g.ride:
         ride = g.ride
     if not clear:
-        psel = self.pool_tree.selection()
-        if not psel:
-            self.flash("Pick a battalion in the pool first.", "info")
-            return
-        kind, idx = self._pool_rows.get(psel[0], (None, None))
         if kind != "battalion":
-            self.flash("Only battalions can be assigned here.", "warn")
+            self.flash("Pick a battalion or a mount in the pool first.", "info")
             return
         legion = layer.battalions(self.sv.payload)[idx]
         legion = core.Legion(legion.row, g.unit_number if g else 0, legion.id)
@@ -1867,6 +1912,55 @@ def assign_battalion(self, clear: bool = False):
 
     self._core_edit(edit, "Battalion cleared" if clear
                     else ("Battalion → row %d" % legion.row))
+
+
+def clear_mount(self):
+    uid = _mount_unit(self)
+    if uid is None or not self.sv:
+        self.flash("Pick a unit on the Mounts page first.", "info")
+        return
+    self._core_edit(lambda f: (layer.assign_mount(f.payload, uid, None) and f.payload) or None,
+                    "Mount cleared")
+
+
+def add_mount_ui(self):
+    if not self.sv:
+        return
+    rows = [(rid, m["en"], f"{m['type']} · {m['jp']}")
+            for rid, m in sorted(layer.ride_names().items(), key=lambda kv: (kv[1]["type"], kv[1]["en"]))]
+    rid = self._picker("Add a mount to the stable", rows)
+    if rid is None:
+        return
+    self._core_edit(lambda f: (layer.add_mount(f.payload, rid) and f.payload) or None,
+                    f"Added {layer.ride_names()[rid]['en']} to the stable")
+
+
+def set_mount_bond_ui(self):
+    kind, idx = _pool_pick(self)
+    if kind != "mount" or not self.sv:
+        self.flash("Pick a mount in the pool first.", "info")
+        return
+    r = layer.mounts(self.sv.payload)[idx]
+    have = dict(layer.ride_bonds(r))
+    serials = _serial_names(self)
+    present = {}
+    for u in layer.find_units(self.sv.payload):
+        s = next((k for k, v in serials.items() if v == u.name), None)
+        if s:
+            present[s] = u.name
+    rows = [(s, n, f"{have[s]} points, Lv {layer.bond_level(have[s]):.1f}" if s in have else "no bond yet")
+            for s, n in sorted(present.items(), key=lambda kv: kv[1])]
+    serial = self._picker(f"Bond with {layer.ride_label(r)}: pick the rider", rows)
+    if serial is None:
+        return
+    pts = _ask_number(self, "Bond points", f"{present[serial]}'s bond points with "
+                      f"{layer.ride_label(r)} (0 – 255).\n{layer.BOND_PER_LEVEL} points per level: "
+                      f"{layer.BOND_PER_LEVEL} = Lv 2, {4 * layer.BOND_PER_LEVEL} = Lv 5 (max).",
+                      have.get(serial, 0), 255)
+    if pts is None:
+        return
+    self._core_edit(lambda f: (layer.set_mount_bond(f.payload, idx, serial, pts) and f.payload)
+                    or None, f"{present[serial]} ↔ {layer.ride_label(r)} bond → {pts}")
 
 
 def remove_battalion(self):
@@ -2136,5 +2230,5 @@ for _name in ("push_undo", "undo", "redo", "snapshot_root", "take_snapshot",
               "assign_battalion", "remove_battalion", "copy_unit_in",
               "remove_current_unit", "revive_current_unit",
               "add_convoy_item_ui", "remove_convoy_item_ui",
-              "add_convoy_bulk_ui", "bulk_types_popup"):
+              "add_convoy_bulk_ui", "bulk_types_popup", "clear_mount", "add_mount_ui", "set_mount_bond_ui"):
     setattr(AdvancedMixin, _name, globals()[_name])

@@ -1,5 +1,4 @@
-"""Single-counter Notable Deeds edits, and marking counterless deeds complete,
-with normal save and undo controls."""
+"""Single-counter Notable Deeds edits with normal save and undo controls."""
 from tkinter import messagebox, ttk
 
 import deeds
@@ -44,8 +43,6 @@ class DeedPageMixin:
         self.deed_apply.pack(side="left")
         self.deed_target = ttk.Button(controls, text="Use selected target", command=self.fill_deed_target)
         self.deed_target.pack(side="left", padx=(8, 0))
-        self.deed_mark = ttk.Button(controls, text="Mark complete", command=self.mark_deed_complete)
-        self.deed_mark.pack(side="left", padx=(16, 0))
         self.deed_value.bind("<Return>", lambda e: self.set_deed())
 
         frame = ttk.Frame(page, style="Card.TFrame")
@@ -119,7 +116,7 @@ class DeedPageMixin:
             self._deed_rows[iid] = ("claim", h)
             done = "complete" if state in (2, 4) else "—"
             tree.insert("", "end", iid=iid, text=row["label"], values=(
-                done, row["reward"], deeds.claim_label(state), "Inferred (mark complete)",
+                done, row["reward"], deeds.claim_label(state), "Read-only",
                 row["name"], iid))
         tree.selection_set([i for i in keep if tree.exists(i)])
         if view:
@@ -132,7 +129,7 @@ class DeedPageMixin:
         self._deed_selected()
 
     def _deed_selected(self, _event=None):
-        for widget in (self.deed_value, self.deed_apply, self.deed_target, self.deed_mark):
+        for widget in (self.deed_value, self.deed_apply, self.deed_target):
             widget.state(["disabled"])
         self.deed_detail.configure(text="Select a milestone to view its activity total. Rewards and claim states are read-only.")
         picked = self.deed_tree.selection()
@@ -176,19 +173,6 @@ class DeedPageMixin:
         self.deed_detail.configure(text=(
             f"{row['label']} · {deeds.claim_label(state)} · {row['reward']:,} Karma Shards\n"
             f"{row['name']} · {h:08x}\n{row['editing_note']}"))
-        self.deed_mark.state(["!disabled" if state in (None, 1) else "disabled"])
-
-    def mark_deed_complete(self):
-        if not self.sv:
-            return
-        picked = self.deed_tree.selection()
-        if len(picked) != 1 or self._deed_rows.get(picked[0], (None,))[0] != "claim":
-            self.flash("Select one completion deed first.", "info")
-            return
-        h = self._deed_rows[picked[0]][1]
-        self._commit_form()
-        self._core_edit(lambda f: deeds.mark_complete(f, h),
-                        f"{deeds.claims()[h]['label']} marked complete (redeem it in game)")
 
     def fill_deed_target(self):
         picked = self.deed_tree.selection()

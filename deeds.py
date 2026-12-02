@@ -1,6 +1,4 @@
-"""Notable Deeds: bounded counter edits, and marking counterless deeds complete.
-
-Rewards and every other claim state are read-only."""
+"""Notable Deeds: bounded counter edits; claim states and rewards are read-only."""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -56,7 +54,8 @@ def catalog() -> dict[int, dict]:
 
 @lru_cache(maxsize=1)
 def claims() -> dict[int, dict]:
-    """Deeds with no counter (e.g. a lord's Part I clear): one stored state each."""
+    """Deeds with no counter (a lord's Part I clear): one stored state each, shown
+    read-only.  The game deletes the state unless its own condition is met."""
     try:
         data = json.loads((HERE / "deed_names.json").read_text(encoding="utf8"))
         out = {int(h, 16): row for h, row in data.get("claims", {}).items()}
@@ -178,21 +177,6 @@ def edited(f: core.SaveFile, h: int, value: int) -> bytearray:
     if values.get(h, 0) == value:
         return bytearray(f.payload)
     return _with_record(f, fm, h, value)
-
-
-def mark_complete(f: core.SaveFile, h: int) -> bytearray:
-    """Store a counterless deed as complete, unclaimed (2) so the game offers
-    its reward.  Only from Not stored or 1 (held by Dietrich's deed just before
-    the game set 2); a complete or claimed deed stays as it is."""
-    if h not in claims():
-        raise DeedError("Choose one known completion deed.")
-    fm = locate(f)
-    state = {fl.hash: fl.value for fl in fm.flags}.get(h)
-    if state in (2, 4):
-        return bytearray(f.payload)
-    if state not in (None, 1):
-        raise DeedError(f"Unknown stored state ({state}); preserved.")
-    return _with_record(f, fm, h, 2)
 
 
 def _with_record(f: core.SaveFile, fm: core.FlagMap, h: int, value: int) -> bytearray:

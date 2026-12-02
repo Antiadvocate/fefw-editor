@@ -3232,7 +3232,7 @@
       "category": "Story",
       "target": 1,
       "reward": 5000,
-      "editing_note": "Inferred: not tested in game. Mark complete stores the deed as complete, unclaimed (2), as the game does after the path's Part I is cleared; redeem the reward in game. It does not clear the path."
+      "editing_note": "Read-only. The game stores this when that path's Part I is first cleared and deletes it otherwise: a save edited to 2 lost the record on the game's next save. The clear itself is outside this save slot."
     },
     "d2fb6968": {
       "name": "実績状態_ディートリヒ篇を初めてクリア",
@@ -3240,7 +3240,7 @@
       "category": "Story",
       "target": 1,
       "reward": 5000,
-      "editing_note": "Inferred: not tested in game. Mark complete stores the deed as complete, unclaimed (2), as the game does after the path's Part I is cleared; redeem the reward in game. It does not clear the path."
+      "editing_note": "Read-only. The game stores this when that path's Part I is first cleared and deletes it otherwise: a save edited to 2 lost the record on the game's next save. The clear itself is outside this save slot."
     },
     "dd6e13ca": {
       "name": "実績状態_セオドラ篇を初めてクリア",
@@ -3248,7 +3248,7 @@
       "category": "Story",
       "target": 1,
       "reward": 5000,
-      "editing_note": "Inferred: not tested in game. Mark complete stores the deed as complete, unclaimed (2), as the game does after the path's Part I is cleared; redeem the reward in game. It does not clear the path."
+      "editing_note": "Read-only. The game stores this when that path's Part I is first cleared and deletes it otherwise: a save edited to 2 lost the record on the game's next save. The clear itself is outside this save slot."
     },
     "04993a11": {
       "name": "実績状態_レダ篇を初めてクリア",
@@ -3256,7 +3256,7 @@
       "category": "Story",
       "target": 1,
       "reward": 5000,
-      "editing_note": "Inferred: not tested in game. Mark complete stores the deed as complete, unclaimed (2), as the game does after the path's Part I is cleared; redeem the reward in game. It does not clear the path."
+      "editing_note": "Read-only. The game stores this when that path's Part I is first cleared and deletes it otherwise: a save edited to 2 lost the record on the game's next save. The clear itself is outside this save slot."
     }
   }
 }

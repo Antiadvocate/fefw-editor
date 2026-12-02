@@ -24,13 +24,13 @@ library, or a ready-made Windows `.exe`.
 | **Player** | Gold, renown EXP and Karma Shards; difficulty, mode and playthrough number; Part 1/2 and Eshmel Part 3 chapter selection, optional chapter-start files, and **Troubleshoot Progress**. |
 | **Classes** | Current and learned classes, class EXP and the EXP that masters each class, weapon ranks and mastery EXP, with batch editing. |
 | **Supports** | Support points, current level and next-level requirements, and recorded conversations. |
-| **Mounts** | The battalion and mount each unit carries, chosen from the save's pool, and removing battalions no unit carries. |
+| **Mounts** | The battalion and mount each unit carries, chosen from the save's pool, and removing battalions no unit carries. Mounts show their game names and each rider's bond points; add any mount type to the stable (including ones the game never offers) to assign in game or here, clear a unit's mount, and set bond points (20 per level). |
 | **World map** | Show or hide places and roads, and mark places visited. |
 | **Tutorials** | Make tutorial records available or remove them, with category, state and name-evidence filters. |
 | **Blessings** | Stored EXP, level previews and **Next level at** thresholds for the gods, plus available first-audience controls. Fortuna's progression remains unknown. |
 | **Fast travel** | Add or remove identified Dagsion destinations. |
 | **Functions** | Facility and feature availability, area access, and city movement restrictions. |
-| **Notable Deeds** | All 418 milestones: progress counters, claim states and rewards, and **Mark complete** for each lord's Part I path deed. |
+| **Notable Deeds** | All 418 milestones: progress counters, claim states and rewards. Part I path deeds are shown read-only. |
 | **Boons** | Set tiers, remove ownership, switch owned Boons On/Off, or set all to maximum. |
 | **Random** | View and copy the selected slot's map RNG state as four hexadecimal words in save order (X, Y, Z, W). |
 | **Flags** | Search and edit named save variables, including recruitment, conversations and unlocks. English names appear beside the original Japanese identifiers. |
@@ -343,8 +343,8 @@ PNGs into `icons/items/` and `icons/units/` to use real images; see
   read-only; other gods have known level previews.
 * Deed counter changes preserve reward claim records and currency. Lowering
   progress below a claimed milestone can make the game clear that claim.
-  Mark complete stores a Part I path deed as complete, unclaimed; redeem its
-  Karma Shards in game. It does not clear the path itself.
+  Part I path deeds can't be completed here: the game deletes them unless that
+  path's Part I is really cleared.
 * Inferred mappings remain labelled in the editor; they are not guarantees of
   in-game behavior.
 
