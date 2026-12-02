@@ -70,7 +70,8 @@ PALETTES = {
 KIND_COLORS = {
     "Sword": "#ef6f7c", "Lance": "#5fa8f5", "Axe": "#e39a52", "Bow": "#8fcf6a",
     "Tome": "#b77df0", "Staff": "#f2cc5c", "Fist": "#ff8f66", "Shield": "#4cc3c9",
-    "Weapon": "#d58aa8", "Accessory": "#f29ad8", "Consumable": "#5fd3a2", "Item": "#8e97a8",
+    "Weapon": "#d58aa8", "Accessory": "#f29ad8", "Consumable": "#5fd3a2", "Gift": "#f7a072",
+    "Spell Tome": "#c9a3ff", "Item": "#8e97a8",
 }
 
 GRADE_COLORS = ["#7b8494", "#8b93a3", "#5aa9e6", "#4c9be0", "#4fc29a", "#3fb489",
@@ -298,7 +299,7 @@ class ItemPicker(ttk.Frame):
         self.action_btn = ttk.Button(bottom, text=action_text, style="Accent.TButton",
                                      command=self._activate)
         self.action_btn.pack(side="right")
-        ttk.Label(bottom, text="Double-click or Enter also works",
+        ttk.Label(bottom, text="Double-click, Enter or drag onto the list also works",
                   style="CardFaint.TLabel").pack(side="left")
 
         self.tree = scrolled_tree(self, columns=("kind", "jp", "id"), show="tree headings",
@@ -314,7 +315,36 @@ class ItemPicker(ttk.Frame):
         self.tree.container.pack(fill="both", expand=True, pady=(8, 8))
         self.tree.bind("<Double-1>", lambda e: self._activate())
         self.tree.bind("<Return>", lambda e: self._activate())
+        # drag a row onto drop_tree; on_drop(item_id) adds it there
+        self.drop_tree = None
+        self.on_drop = None
+        self._drag = None
+        self.tree.bind("<ButtonPress-1>", self._drag_start, add="+")
+        self.tree.bind("<B1-Motion>", self._drag_move, add="+")
+        self.tree.bind("<ButtonRelease-1>", self._drag_end, add="+")
         self.refresh()
+
+    def _drag_start(self, e):
+        row = self.tree.identify_row(e.y)
+        self._drag = [row, e.x_root, e.y_root, False] if row and self.on_drop else None
+
+    def _drag_move(self, e):
+        d = self._drag
+        if not d:
+            return
+        if not d[3] and abs(e.x_root - d[1]) + abs(e.y_root - d[2]) > 6:
+            d[3] = True
+        if d[3]:
+            over = self.winfo_containing(e.x_root, e.y_root)
+            self.tree.configure(cursor="plus" if over is self.drop_tree else "X_cursor")
+
+    def _drag_end(self, e):
+        d, self._drag = self._drag, None
+        if not d or not d[3]:
+            return
+        self.tree.configure(cursor="")
+        if self.winfo_containing(e.x_root, e.y_root) is self.drop_tree:
+            self.on_drop(int(d[0], 16))
 
     def _to_list(self, _e=None):
         kids = self.tree.get_children()
@@ -1094,7 +1124,12 @@ class App(AdvancedMixin, tk.Tk):
         ttk.Separator(tab).pack(fill="x", pady=16)
         gh = ttk.Frame(tab, style="Card.TFrame")
         gh.pack(fill="x", pady=(0, 10))
-        ttk.Label(gh, text="Points gained from level-ups", style="CardH3.TLabel").pack(anchor="w")
+        ghead = ttk.Frame(gh, style="Card.TFrame")
+        ghead.pack(fill="x")
+        ttk.Label(ghead, text="Points gained from level-ups", style="CardH3.TLabel").pack(side="left")
+        self.match_level_btn = ttk.Button(ghead, text="+1 per level (match level)",
+                                          style="Small.TButton", command=self.stats_match_level)
+        self.match_level_btn.pack(side="right")
         ttk.Label(gh, style="CardFaint.TLabel", wraplength=700, justify="left",
                   text="These are what the unit has gained from levelling, not the totals "
                        "shown in game: the game adds them to the unit's class and personal "
@@ -1164,6 +1199,8 @@ class App(AdvancedMixin, tk.Tk):
         self.inv_picker = ItemPicker(pane, self, self.replace_item, "Put in selected slot")
         self.inv_picker.configure(padding=(12, 0, 0, 0))
         pane.add(self.inv_picker, weight=2)
+        self.inv_picker.drop_tree = self.inv_tree
+        self.inv_picker.on_drop = self._drop_inventory
 
     def _build_class_tab(self):
         tab = ttk.Frame(self.unit_tabs, style="Card.TFrame", padding=18)
@@ -1228,8 +1265,9 @@ class App(AdvancedMixin, tk.Tk):
                        "gear that doesn't stack (weapons, tomes, shields, potions with "
                        "several uses) gets one slot per copy, and Add refuses if they "
                        "won't fit. Remove empties a slot; the list keeps its slot count and everything "
-                       "after it is moved safely. All materials… stocks every ore, meat, "
-                       "fish and plant at one quantity."
+                       "after it is moved safely. Tick types under Types ▾, then Add ticked… "
+                       "stocks every item of them at one quantity, each at its highest "
+                       "forge level; Materials covers every ore, meat, fish and plant."
                   ).pack(side="bottom", anchor="w", pady=(8, 0))
         self.conv_tree = scrolled_tree(left, columns=("kind", "qty"), show="tree headings",
                                        selectmode="extended", height=6)
@@ -1253,13 +1291,18 @@ class App(AdvancedMixin, tk.Tk):
                    command=self.add_convoy_item_ui).pack(side="left", padx=(10, 0))
         ttk.Button(ctl, text="Remove", style="Small.TButton",
                    command=self.remove_convoy_item_ui).pack(side="left", padx=(6, 0))
-        ttk.Button(ctl, text="All materials…", style="Small.TButton",
-                   command=self.fill_materials_ui).pack(side="left", padx=(6, 0))
+        self.bulk_btn = ttk.Button(ctl, text="Types ▾", style="Small.TButton",
+                                   command=self.bulk_types_popup)
+        self.bulk_btn.pack(side="left", padx=(10, 0))
+        ttk.Button(ctl, text="Add ticked…", style="Small.TButton",
+                   command=self.add_convoy_bulk_ui).pack(side="left", padx=(6, 0))
 
         right = ttk.Frame(pane, padding=(10, 0, 0, 0))
         pane.add(right, weight=1)
         self.conv_picker = ItemPicker(right, self, self.replace_convoy, "Put in selected row")
         self.conv_picker.pack(fill="both", expand=True)
+        self.conv_picker.drop_tree = self.conv_tree
+        self.conv_picker.on_drop = self._drop_convoy
 
     # --------------------------------------------------------- gold page
     def _build_gold(self):
@@ -2106,6 +2149,8 @@ class App(AdvancedMixin, tk.Tk):
         """
         if self._read_only():
             return 0, 0
+        depth = len(getattr(self, "_undo_stack", []))
+        redo = list(getattr(self, "_redo_stack", []))
         self.push_undo()
         copies, touched = 0, []
         for sv in self._targets():
@@ -2116,6 +2161,9 @@ class App(AdvancedMixin, tk.Tk):
             if hit:
                 copies += hit
                 touched.append(sv)
+        if not touched and len(getattr(self, "_undo_stack", [])) > depth:
+            self._undo_stack.pop()          # nothing changed: no empty undo step
+            self._redo_stack[:] = redo
         self._touch(touched)
         return copies, len(touched)
 
@@ -2241,6 +2289,7 @@ class App(AdvancedMixin, tk.Tk):
         enemy = is_enemy(u)
         for sp in self._stat_spins:
             sp.configure(state="disabled" if enemy else "normal")
+        self.match_level_btn.configure(state="disabled" if enemy else "normal")
         if enemy:
             self.copies_chip.configure(text="🔒 Enemy / NPC — read-only", style="ChipWarn.TLabel")
         else:
@@ -2349,6 +2398,38 @@ class App(AdvancedMixin, tk.Tk):
             new = max(1, min(999, r.max_hp + delta))
             r.set_hp(new, sv.payload)
             r.max_hp = new
+
+    def stats_match_level(self):
+        """Every stat gained to the unit's level (a level 10 unit: 10 in each),
+        as if each level gave exactly +1 to all of them.  Higher ones come down too."""
+        u = self._current()
+        if not u:
+            return
+        self._commit_form()
+        if all(v == u.level for v in u.stats):
+            self.flash(f"{u.name}: every stat gained is already {u.level}.")
+            return
+
+        def fn(r, sv):
+            new = [r.level] * len(r.stats)
+            if new == list(r.stats):
+                return False
+            self._move_max_hp(r, sv, new[0] - r.stats[0])
+            for k, val in enumerate(new):
+                r.set_stat(k, val, sv.payload)
+                r.stats[k] = val
+        n, s = self._edit_units(fn)
+        if not n:
+            return
+        self._shown.update(dict(enumerate(u.stats)))
+        top = max(40, max(u.stats))
+        for k, v in enumerate(self.stat_vars):
+            v.set(str(u.stats[k]))
+            self.stat_bars[k].set(u.stats[k] / top)
+        self.maxhp_lbl.configure(text=str(u.max_hp) if u.max_hp else "—")
+        self._update_copies_chip(u)
+        self.flash(f"{u.name}: every stat gained → {u.level} "
+                   f"({self._where(n, s)})", "ok")
 
     def sync_copies(self):
         u = self._current()
@@ -2476,6 +2557,13 @@ class App(AdvancedMixin, tk.Tk):
         self._touch(self._targets())
         self.refresh_inventory()
         self.flash(f"{u.name}: added {item_label(new_id)}")
+
+    def _drop_inventory(self, new_id: int):
+        self.inv_picker.tree.selection_set(f"{new_id:08x}")
+        self.add_item()
+
+    def _drop_convoy(self, new_id: int):
+        self.add_convoy_item_ui(new_id)
 
     def remove_item(self):
         idx = self._inv_slot()

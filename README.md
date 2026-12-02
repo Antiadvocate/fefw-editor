@@ -9,8 +9,9 @@ library, or a ready-made Windows `.exe`.
 > your own backup. The first save next to each slot also keeps the untouched
 > original as `<slot>.bak`, and every save after that keeps the copy it replaced
 > as `<slot>.bak1`, `.bak2` and so on (highest number = newest), so a game
-> auto-save that landed between two editor saves is never lost. Backups are
-> never deleted or renamed; clear out old ones yourself when you like.
+> auto-save that landed between two editor saves is never lost. Each slot keeps
+> at most 10 backups: the original `.bak` and the 9 newest numbered ones; older
+> numbered backups are deleted when a new one is made.
 
 ![Units page](docs/units.png)
 
@@ -23,13 +24,13 @@ library, or a ready-made Windows `.exe`.
 | **Player** | Gold, renown EXP and Karma Shards; difficulty, mode and playthrough number; Part 1/2 and Eshmel Part 3 chapter selection, optional chapter-start files, and **Troubleshoot Progress**. |
 | **Classes** | Current and learned classes, class EXP and the EXP that masters each class, weapon ranks and mastery EXP, with batch editing. |
 | **Supports** | Support points, current level and next-level requirements, and recorded conversations. |
-| **Mounts** | The battalion and mount each unit carries, chosen from the save's pool, and removing battalions no unit carries. |
+| **Mounts** | The battalion and mount each unit carries, chosen from the save's pool, and removing battalions no unit carries. Mounts show their game names and each rider's bond points; add any mount type to the stable (including ones the game never offers) to assign in game or here, clear a unit's mount, and set bond points (20 per level). |
 | **World map** | Show or hide places and roads, and mark places visited. |
 | **Tutorials** | Make tutorial records available or remove them, with category, state and name-evidence filters. |
 | **Blessings** | Stored EXP, level previews and **Next level at** thresholds for the gods, plus available first-audience controls. Fortuna's progression remains unknown. |
 | **Fast travel** | Add or remove identified Dagsion destinations. |
 | **Functions** | Facility and feature availability, area access, and city movement restrictions. |
-| **Notable Deeds** | Progress counters and milestone information, with claim states and rewards shown separately. |
+| **Notable Deeds** | All 418 milestones: progress counters, claim states and rewards. Part I path deeds are shown read-only. |
 | **Boons** | Set tiers, remove ownership, switch owned Boons On/Off, or set all to maximum. |
 | **Random** | View and copy the selected slot's map RNG state as four hexadecimal words in save order (X, Y, Z, W). |
 | **Flags** | Search and edit named save variables, including recruitment, conversations and unlocks. English names appear beside the original Japanese identifiers. |
@@ -342,6 +343,8 @@ PNGs into `icons/items/` and `icons/units/` to use real images; see
   read-only; other gods have known level previews.
 * Deed counter changes preserve reward claim records and currency. Lowering
   progress below a claimed milestone can make the game clear that claim.
+  Part I path deeds can't be completed here: the game deletes them unless that
+  path's Part I is really cleared.
 * Inferred mappings remain labelled in the editor; they are not guarantees of
   in-game behavior.
 

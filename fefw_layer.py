@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import struct
 
 import fefw_core as core
@@ -536,6 +537,23 @@ def material_ids() -> list:
     return _MATERIALS
 
 
+def strongest_of_kind(kind: str) -> list:
+    """One id per item of a type (Sword, Lance, Accessory…), at its highest
+    forge level.  Internal ids (chapter copies, cutscene props, enemy-only
+    variants with "_" or brackets in the name) are left out."""
+    best: dict = {}
+    for iid, meta in item_ids().items():
+        jp = meta.get("jp") or ""
+        if is_shadow(meta) or item_kind(meta) != kind or re.search(r"[_|（(]", jp):
+            continue
+        m = re.search(r"＋([０-９0-9]+)$", jp)
+        lvl = int(m.group(1)) if m else 0
+        base = jp[:m.start()] if m else jp
+        if base not in best or lvl > best[base][0]:
+            best[base] = (lvl, iid)
+    return [iid for _lvl, iid in best.values()]
+
+
 def fill_materials(payload: bytearray, qty: int) -> "tuple[int, int, int, int]":
     """Every material to `qty`, each in its own slot.  Stacks sitting in some
     other item's slot (1.3.1 put them in the first empty one) are moved home.
@@ -803,4 +821,128 @@ def remove_battalion(payload: bytearray, index: int) -> bool:
         raise core.SaveError("%s still carries this battalion. Clear it on the Mounts "
                              "page first." % ", ".join(holders))
     payload[:] = core.with_legion_removed(f, st[2], index)
+    return True
+
+
+# --------------------------------------------------------------------------
+# mounts: names from the game's ride table, bonds per rider
+# --------------------------------------------------------------------------
+_RIDES: dict | None = None
+
+
+def ride_names() -> dict[int, dict]:
+    """Mount id (64-bit hash of its RID_ key) -> {jp, en, type, growth, unique}."""
+    global _RIDES
+    if _RIDES is None:
+        with open(os.path.join(DATA_DIR, "ride_names.json"), encoding="utf8") as fh:
+            _RIDES = {int(k, 16): v for k, v in json.load(fh)["mounts"].items()}
+    return _RIDES
+
+
+def ride_label(r) -> str:
+    meta = ride_names().get(r.id)
+    name = meta["en"] if meta else "unknown mount %016x" % r.id
+    return f"{r.name} ({name})" if r.name else name
+
+
+BOND_PER_LEVEL = 20     # 10 points showed as level 1½ and 30 as 2½ in game
+
+
+def bond_level(points: int) -> float:
+    """Bond level as the game's gauge shows it (1 – 5), from bond points."""
+    return min(5.0, 1 + points / BOND_PER_LEVEL)
+
+
+def ride_bonds(r) -> list[tuple[int, int]]:
+    """(person serial, bond points) for each rider the mount knows."""
+    return [(r.allies[i], r.allies[i + 1]) for i in range(0, len(r.allies), 3)]
+
+
+def _with_bond(r, serial: int, points: int):
+    bonds = dict(ride_bonds(r))
+    bonds[serial] = points
+    allies = b"".join(bytes([s, p, 0]) for s, p in bonds.items())
+    return core.Ride(r.id, r.owner, r.serial, r.flag, r.date, r.name, allies, r.last)
+
+
+def _store_ride(payload: bytearray, index: int, new) -> None:
+    """Replace pool mount `index` with `new`; a unit carrying it gets the same copy."""
+    f = core.SaveFile(bytes(payload))
+    st = core.party_store(f)
+    pool = core.rides(f, st[1])
+    old = pool[index]
+    pool[index] = new
+    payload[:] = core.with_rides(f, st[1], pool)
+    f = core.SaveFile(bytes(payload))
+    for u in f.units():
+        g = core.gear(f, u)
+        if g is not None and g.ride == old:
+            payload[:] = core.with_gear(f, u, g, new, g.legion)
+            f = core.SaveFile(bytes(payload))
+
+
+def add_mount(payload: bytearray, rid: int) -> bool:
+    """A new, unassigned mount of a type from the ride table, unnamed and with
+    no bonds.  Field values follow the game's own records: flag high nibble =
+    the type's unique number, low nibble = first riding ability."""
+    meta = ride_names().get(rid)
+    if meta is None:
+        raise core.SaveError("Choose a mount type from the list.")
+    f = core.SaveFile(bytes(payload))
+    st = core.party_store(f)
+    if not st:
+        return False
+    pool = core.rides(f, st[1])
+    new = core.Ride(rid, 0, 0, (meta["unique"] << 4) | 1, 0, "", b"", 0)
+    payload[:] = core.with_rides(f, st[1], pool + [new])
+    return True
+
+
+def set_mount_bond(payload: bytearray, index: int, serial: int, points: int) -> bool:
+    if not (0 <= points <= 255 and 0 < serial <= 255):
+        raise core.SaveError("Bond points are 0 – 255.")
+    pool = mounts(payload)
+    if not (0 <= index < len(pool)):
+        return False
+    new = _with_bond(pool[index], serial, points)
+    if new == pool[index]:
+        return False
+    _store_ride(payload, index, new)
+    return True
+
+
+def assign_mount(payload: bytearray, uid: int, index: int | None) -> bool:
+    """Give unit `uid` pool mount `index` (None clears the unit's mount)."""
+    f = core.SaveFile(bytes(payload))
+    u = unit_in(f, uid)
+    g = core.gear(f, u) if u else None
+    if g is None:
+        raise core.SaveError("This unit's record has no mount slot yet.")
+    pool = mounts(payload)
+    if index is None:
+        if g.ride is None:
+            return False
+        if g.ride in pool:
+            i = pool.index(g.ride)
+            r = pool[i]
+            _store_ride(payload, i, core.Ride(r.id, 0, r.serial, r.flag, r.date, r.name,
+                                              r.allies, r.last))
+            f = core.SaveFile(bytes(payload))
+            u = unit_in(f, uid)
+            g = core.gear(f, u)
+        payload[:] = core.with_gear(f, u, g, None, g.legion)
+        return True
+    r = pool[index]
+    if r.owner and r.owner != g.unit_number:
+        raise core.SaveError("Another unit rides this mount. Clear it there first.")
+    if g.ride is not None and g.ride != r:
+        assign_mount(payload, uid, None)
+    _store_ride(payload, index, core.Ride(r.id, g.unit_number, r.serial, r.flag, r.date,
+                                          r.name, r.allies, r.last))
+    f = core.SaveFile(bytes(payload))
+    u = unit_in(f, uid)
+    g = core.gear(f, u)
+    new = mounts(payload)[index]
+    if g.ride != new:
+        payload[:] = core.with_gear(f, u, g, new, g.legion)
     return True
