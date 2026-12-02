@@ -1,4 +1,6 @@
-"""Notable Deeds: bounded counter edits; claim states and rewards are read-only."""
+"""Notable Deeds: bounded counter edits, and marking counterless deeds complete.
+
+Rewards and every other claim state are read-only."""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -52,6 +54,23 @@ def catalog() -> dict[int, dict]:
         raise DeedError(f"Cannot load deed_names.json: {exc}") from exc
 
 
+@lru_cache(maxsize=1)
+def claims() -> dict[int, dict]:
+    """Deeds with no counter (e.g. a lord's Part I clear): one stored state each."""
+    try:
+        data = json.loads((HERE / "deed_names.json").read_text(encoding="utf8"))
+        out = {int(h, 16): row for h, row in data.get("claims", {}).items()}
+        taken = set(catalog()) | {int(t["hash"], 16) for r in catalog().values() for t in r["milestones"]}
+        for h, row in out.items():
+            if (not row["name"].startswith("実績状態_") or core.id_hash(row["name"]) != h
+                    or h in taken or not row["label"] or not row["category"]
+                    or type(row["reward"]) is not int or not row.get("editing_note")):
+                raise ValueError("invalid completion deed")
+        return out
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise DeedError(f"Cannot load deed_names.json: {exc}") from exc
+
+
 def apply_labels(names: dict[int, dict]) -> None:
     updates = {}
     for h, row in catalog().items():
@@ -60,6 +79,8 @@ def apply_labels(names: dict[int, dict]) -> None:
             updates[int(tier["hash"], 16)] = {
                 "name": tier["name"], "label": f"Deed claim: {row['label']} · {tier['target']:,}",
                 "kind": "deed"}
+    for h, row in claims().items():
+        updates[h] = {"name": row["name"], "label": f"Deed claim: {row['label']}", "kind": "deed"}
     for h, row in updates.items():
         if names.get(h, {}).get("name", row["name"]) != row["name"]:
             raise DeedError(f"Conflicting flag name for {h:08x}")
@@ -73,7 +94,8 @@ def locate(f: core.SaveFile) -> core.FlagMap:
     if len(blocks) != 1:
         raise DeedError("No unique GameUserData block; deed editing is disabled.")
     counters = catalog().keys()
-    identities = set(counters) | {int(t["hash"], 16) for r in catalog().values() for t in r["milestones"]}
+    identities = (set(counters) | set(claims())
+                  | {int(t["hash"], 16) for r in catalog().values() for t in r["milestones"]})
     candidates = [m for m in core.flag_maps(f) if any(fl.hash in identities for fl in m.flags)]
     if len(candidates) != 1:
         raise DeedError("No unique Notable Deeds list found; this save is read-only here.")
@@ -155,6 +177,27 @@ def edited(f: core.SaveFile, h: int, value: int) -> bytearray:
     # Missing zero counters are normal. A no-op must not create them.
     if values.get(h, 0) == value:
         return bytearray(f.payload)
+    return _with_record(f, fm, h, value)
+
+
+def mark_complete(f: core.SaveFile, h: int) -> bytearray:
+    """Store a counterless deed as complete, unclaimed (2) so the game offers
+    its reward.  Only from Not stored or 1 (held by Dietrich's deed just before
+    the game set 2); a complete or claimed deed stays as it is."""
+    if h not in claims():
+        raise DeedError("Choose one known completion deed.")
+    fm = locate(f)
+    state = {fl.hash: fl.value for fl in fm.flags}.get(h)
+    if state in (2, 4):
+        return bytearray(f.payload)
+    if state not in (None, 1):
+        raise DeedError(f"Unknown stored state ({state}); preserved.")
+    return _with_record(f, fm, h, 2)
+
+
+def _with_record(f: core.SaveFile, fm: core.FlagMap, h: int, value: int) -> bytearray:
+    """The deeds list with record h set to value (appended when missing)."""
+    values = {fl.hash: fl.value for fl in fm.flags}
     records = []
     for fl in fm.flags:
         if fl.hash == h:

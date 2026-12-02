@@ -30,7 +30,7 @@ library, or a ready-made Windows `.exe`.
 | **Blessings** | Stored EXP, level previews and **Next level at** thresholds for the gods, plus available first-audience controls. Fortuna's progression remains unknown. |
 | **Fast travel** | Add or remove identified Dagsion destinations. |
 | **Functions** | Facility and feature availability, area access, and city movement restrictions. |
-| **Notable Deeds** | Progress counters and milestone information, with claim states and rewards shown separately. |
+| **Notable Deeds** | All 418 milestones: progress counters, claim states and rewards, and **Mark complete** for each lord's Part I path deed. |
 | **Boons** | Set tiers, remove ownership, switch owned Boons On/Off, or set all to maximum. |
 | **Random** | View and copy the selected slot's map RNG state as four hexadecimal words in save order (X, Y, Z, W). |
 | **Flags** | Search and edit named save variables, including recruitment, conversations and unlocks. English names appear beside the original Japanese identifiers. |
@@ -343,6 +343,8 @@ PNGs into `icons/items/` and `icons/units/` to use real images; see
   read-only; other gods have known level previews.
 * Deed counter changes preserve reward claim records and currency. Lowering
   progress below a claimed milestone can make the game clear that claim.
+  Mark complete stores a Part I path deed as complete, unclaimed; redeem its
+  Karma Shards in game. It does not clear the path itself.
 * Inferred mappings remain labelled in the editor; they are not guarantees of
   in-game behavior.
 
