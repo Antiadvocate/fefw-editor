@@ -1256,6 +1256,8 @@ class App(AdvancedMixin, tk.Tk):
         self.conv_problem_lbl.pack(fill="x")
         self.conv_repair_btn = ttk.Button(self.conv_problem, text="Repair convoy",
                                           style="Accent.TButton", command=self.repair_convoy_ui)
+        self.conv_split_btn = ttk.Button(self.conv_problem, text="Split stacks",
+                                         style="Accent.TButton", command=self.split_stacks_ui)
         self.conv_filter = SearchEntry(left, "Filter the convoy…", self.refresh_convoy)
         self.conv_filter.pack(fill="x", pady=(0, 6))
         ctl = ttk.Frame(left, style="Card.TFrame")
@@ -2674,7 +2676,19 @@ class App(AdvancedMixin, tk.Tk):
         self.conv_count.configure(text="" if conv is None else
                                   f"{total} items · {conv.slots} slots" if shown == total
                                   else f"{shown} of {total} items")
-        if salvage:
+        stacked = layer.stacked_gear(bytes(self.sv.payload)) if conv is not None else []
+        for btn in (self.conv_repair_btn, self.conv_split_btn):
+            btn.pack_forget()
+        if stacked:
+            self.conv_problem_lbl.configure(
+                text=f"⚠ {len(stacked)} convoy row(s) hold several copies of an item the game "
+                     "keeps one per slot (weapons, staves, shields, accessories…), e.g. "
+                     f"{item_label(stacked[0].iid)} ×{stacked[0].qty}. Split stacks gives every "
+                     f"copy its own slot: {sum(r.qty - 1 for r in stacked)} more slots, "
+                     f"{layer.convoy_free_gear_slots(bytes(self.sv.payload))} free. Undo works.")
+            self.conv_split_btn.pack(anchor="w", pady=(6, 0))
+            self.conv_problem.pack(fill="x", pady=(0, 6), before=self.conv_filter)
+        elif salvage:
             n_items = sum(1 for sl in salvage[1] if sl.item)
             self.conv_problem_lbl.configure(
                 text="⚠ This convoy list is damaged: an older version's “Add” wrote an item "
@@ -2690,6 +2704,22 @@ class App(AdvancedMixin, tk.Tk):
         if keep:
             tree.selection_set(keep)
             tree.see(keep[-1])
+
+    def split_stacks_ui(self):
+        stacked = layer.stacked_gear(bytes(self.sv.payload)) if self.sv else []
+        n = len(stacked)
+        if not n:
+            self.flash("No stacked one-per-slot items in this convoy.")
+            return
+        need = sum(r.qty - 1 for r in stacked)
+        room = layer.convoy_free_gear_slots(bytes(self.sv.payload))
+        if need > room:
+            self.flash(f"Splitting needs {need} more slots and the convoy has {room} free. "
+                       "Lower some quantities first (select a row, Set qty).", "warn")
+            return
+        if self._core_edit(lambda f: (layer.split_gear_stacks(f.payload) and f.payload) or None,
+                           f"Convoy: split {n} stacked row(s) into one copy per slot"):
+            self.refresh_convoy()
 
     def repair_convoy_ui(self):
         got = layer.salvage_convoy(bytes(self.sv.payload)) if self.sv else None
