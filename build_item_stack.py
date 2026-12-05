@@ -12,7 +12,14 @@ classes (種類 0-7: swords ... tomes, staves, monster attacks) appeared as one
 stack.  Tomes and staves that have 耐久 0/1 follow the weapon classes: they are
 gear, and the issue reports each tome using its own slot.
 
-Writes item_stack.json: {"single": ["<8-hex item id>", ...]}.
+Later saves showed the rule is wider: elixirs, manuals, waters, crates and spell
+tomes (耐久 1) and all equipment (種類 13) also take one slot per copy in
+game-written convoys.  Only items with 耐久 0 (materials, gifts, coins...) stack.
+The slots the game fills with gear are still the ones measured first, so those
+items are listed apart.
+
+Writes item_stack.json: {"single": [ids that take one slot per copy],
+"gear_slots": [ids whose own slot may hold any gear]}.
 """
 import json
 import os
@@ -36,7 +43,7 @@ def _str(d, ptr):
 
 
 def rows_of(d: bytes):
-    """Yield (row key, {field: u8 value}) for the first sheet of a GameData table."""
+    """Yield (row key, {field: u8 or string value}) for the first sheet of a GameData table."""
     fields, i = {}, 32
     while i + 32 <= len(d):
         np_, tp = U64(d, i), U64(d, i + 8)
@@ -48,8 +55,9 @@ def rows_of(d: bytes):
     rec = (max(o + s for _t, s, o in fields.values()) + 7) & ~7
     idx = 0
     while i + rec <= len(d) and U64(d, i) == 0 and U16(d, i + 16) == idx:
-        yield _str(d, U64(d, i + 8)), {n: d[i + o] for n, (t, s, o) in fields.items()
-                                       if t in ("u8", "b8")}
+        yield _str(d, U64(d, i + 8)), {
+            n: _str(d, U64(d, i + o)) if t == "string" else d[i + o]
+            for n, (t, s, o) in fields.items() if t in ("u8", "b8", "string")}
         i += rec
         idx += 1
 
@@ -68,16 +76,19 @@ def main() -> int:
         print("usage: python build_item_stack.py <path to your dumped romfs folder>\n"
               "       (or set FEFW_ROM to it)")
         return 2
-    single = set()
+    single, gear_slots = set(), set()
     for fn in ("Item.bin", "Item_P0.bin", "Item_P1.bin"):
         path = os.path.join(base, fn)
         if not os.path.isfile(path):
             continue
         for key, row in rows_of(open(path, "rb").read()):
-            if (row.get("耐久", 0) >= 2 or row.get("種類", 99) <= 7
-                    or (row.get("種類") == 13 and row.get("用途") == 26)):
+            uses, kind = row.get("耐久", 0), row.get("種類", 99)
+            if uses >= 1 or kind <= 7 or kind == 13:
                 single.add(fnv1_64_low32(key))
-    out = {"single": sorted("%08x" % h for h in single)}
+            if uses >= 2 or kind <= 7 or (kind == 13 and row.get("用途") == 26):
+                gear_slots.add(fnv1_64_low32(key))
+    out = {"single": sorted("%08x" % h for h in single),
+           "gear_slots": sorted("%08x" % h for h in gear_slots)}
     try:  # keep the hand-kept list of reported one-per-slot consumables
         with open(os.path.join(HERE, "item_stack.json"), encoding="utf8") as fh:
             reported = json.load(fh).get("reported_single")

@@ -24,7 +24,7 @@ library, or a ready-made Windows `.exe`.
 | **Player** | Gold, renown EXP and Karma Shards; difficulty, mode and playthrough number; Part 1/2 and Eshmel Part 3 chapter selection, optional chapter-start files, and **Troubleshoot Progress**. |
 | **Classes** | Current and learned classes, class EXP and the EXP that masters each class, weapon ranks and mastery EXP, with batch editing. |
 | **Supports** | Support points, current level and next-level requirements, and recorded conversations. |
-| **Mounts** | The battalion and mount each unit carries, chosen from the save's pool, and removing battalions no unit carries. Mounts show their game names and each rider's bond points; add any mount type to the stable (including ones the game never offers) to assign in game or here, clear a unit's mount, and set bond points (20 per level). |
+| **Mounts** | The battalion and mount each unit carries, chosen from the save's pool, and removing battalions no unit carries. Mounts show their game names and each rider's bond points; add any mount type to the stable (including ones the game never offers) to assign in game or here, clear a unit's mount, and set bond points. |
 | **World map** | Show or hide places and roads, and mark places visited. |
 | **Tutorials** | Make tutorial records available or remove them, with category, state and name-evidence filters. |
 | **Blessings** | Stored EXP, level previews and **Next level at** thresholds for the gods, plus available first-audience controls. Fortuna's progression remains unknown. |

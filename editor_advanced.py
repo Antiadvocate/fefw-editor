@@ -1812,10 +1812,10 @@ def _build_mounts(self):
                command=self.set_mount_bond_ui).pack(side="left", padx=(6, 0))
     ttk.Label(right, style="CardFaint.TLabel", wraplength=460, justify="left",
               text="Mount names come from the game's ride table. Bond points are stored per "
-                   "rider, 20 points per level (from an in-game check: 10 = Lv 1½, 30 = Lv 2½), "
-                   "so 80 is level 5. Inferred: "
-                   "adding mounts (any type, including ones the game never offers), bonds and "
-                   "mount assignment are untested in game, so check after loading."
+                   "rider, 0 – 255 (in game 30 showed as level 2½, 80 as level 4 "
+                   "and a little, and 140 is the maximum). Adding mounts and setting bonds "
+                   "were checked in game. Inferred: assigning or clearing a mount here is "
+                   "untested, so check after loading."
               ).pack(anchor="w", pady=(8, 0))
 
 
@@ -1856,7 +1856,7 @@ def refresh_mounts(self):
         self._pool_rows[iid] = ("battalion", i)
     for i, r in enumerate(layer.mounts(self.sv.payload)):
         meta = layer.ride_names().get(r.id) or {}
-        bonds = ", ".join(f"{serials.get(s, '#%d' % s)} {pts} (Lv {layer.bond_level(pts):.1f})"
+        bonds = ", ".join(f"{serials.get(s, '#%d' % s)} {pts}"
                           for s, pts in layer.ride_bonds(r))
         iid = self.pool_tree.insert("", "end", text=layer.ride_label(r),
                                     values=(meta.get("type") or "Mount",
@@ -1948,15 +1948,15 @@ def set_mount_bond_ui(self):
         s = next((k for k, v in serials.items() if v == u.name), None)
         if s:
             present[s] = u.name
-    rows = [(s, n, f"{have[s]} points, Lv {layer.bond_level(have[s]):.1f}" if s in have else "no bond yet")
+    rows = [(s, n, f"{have[s]} points" if s in have else "no bond yet")
             for s, n in sorted(present.items(), key=lambda kv: kv[1])]
     serial = self._picker(f"Bond with {layer.ride_label(r)}: pick the rider", rows)
     if serial is None:
         return
     pts = _ask_number(self, "Bond points", f"{present[serial]}'s bond points with "
-                      f"{layer.ride_label(r)} (0 – 255).\n{layer.BOND_PER_LEVEL} points per level: "
-                      f"{layer.BOND_PER_LEVEL} = Lv 2, {4 * layer.BOND_PER_LEVEL} = Lv 5 (max).",
-                      have.get(serial, 0), 255)
+                      f"{layer.ride_label(r)} (0 – {layer.BOND_MAX}).\n"
+                      "Seen in game: 30 = level 2½, 80 = level 4 and a little, 140 = maximum.",
+                      have.get(serial, 0), layer.BOND_MAX)
     if pts is None:
         return
     self._core_edit(lambda f: (layer.set_mount_bond(f.payload, idx, serial, pts) and f.payload)

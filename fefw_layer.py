@@ -361,6 +361,11 @@ def convoy_rows(payload) -> list:
 # stack of an item sits at slot = row + 23, counting slots from 0 ("slot 1008" on
 # screen is index 1007).  1.3.2 used 24 and so wrote into the neighbour's slot.
 CONVOY_SLOT_OFFSET = 23
+# Two exceptions, the same in every game-written convoy checked: the four Magic
+# Echo Stones (rows 1137-1140) have no slot, so later items (maps, gifts...) sit
+# four slots earlier, and coins and pearls sit together just before the ores.
+_NO_SLOT = range(1137, 1141)
+_TREASURE, _TREASURE_OFFSET = range(646, 654), 353
 
 
 def convoy_home(iid: int, n_slots: int) -> "int | None":
@@ -368,7 +373,12 @@ def convoy_home(iid: int, n_slots: int) -> "int | None":
     pos = _item_rows().get(iid & 0xFFFFFFFF)
     if pos is None:
         return None
-    k = pos + CONVOY_SLOT_OFFSET
+    if pos in _NO_SLOT:
+        return None
+    if pos in _TREASURE:
+        k = pos + _TREASURE_OFFSET
+    else:
+        k = pos + CONVOY_SLOT_OFFSET - (len(_NO_SLOT) if pos >= _NO_SLOT.stop else 0)
     return k if 0 <= k < n_slots else None
 
 
@@ -417,9 +427,16 @@ def _pool_slots() -> set:
     global _POOL
     if _POOL is None:
         ids = list(item_ids())
-        single = single_ids()
+        try:
+            with open(os.path.join(DATA_DIR, "item_stack.json"), encoding="utf8") as fh:
+                data = json.load(fh)
+            gear = {int(x, 16) for x in
+                    data.get("gear_slots", data.get("single", [])) + data.get("reported_single", [])}
+        except (OSError, ValueError):
+            gear = set()
         _POOL = {k for k in range(len(ids) + CONVOY_SLOT_OFFSET)
-                 if k - CONVOY_SLOT_OFFSET < 1 or ids[k - CONVOY_SLOT_OFFSET] in single}
+                 if k - CONVOY_SLOT_OFFSET < 1 or ids[k - CONVOY_SLOT_OFFSET] in gear}
+        _POOL -= {pos + _TREASURE_OFFSET for pos in _TREASURE}
     return _POOL
 
 
@@ -481,6 +498,28 @@ def set_convoy_copies(payload: bytearray, item_id: int, qty: int) -> bool:
     payload[:] = core.convoy_write(f, at, slots)
     need = qty - len(have[:qty])
     return add_convoy_copies(payload, iid, need) if need > 0 else True
+
+
+def stacked_gear(payload) -> list:
+    """Convoy rows holding several copies of an item that takes one slot each."""
+    conv = live_convoy(bytes(payload))
+    return [r for r in (conv.rows if conv else []) if r.qty > 1 and r.iid and not stacks(r.iid)]
+
+
+def split_gear_stacks(payload: bytearray) -> int:
+    """Give every copy in those stacks its own slot.  Returns the items split;
+    raises SaveError, changing nothing, if the convoy lacks the room."""
+    totals: dict[int, int] = {}
+    conv = live_convoy(bytes(payload))
+    for r in (conv.rows if conv else []):
+        if r.qty and r.iid and not stacks(r.iid):
+            totals[r.iid] = totals.get(r.iid, 0) + r.qty
+    todo = sorted({r.iid for r in stacked_gear(payload)})
+    work = bytearray(payload)
+    for iid in todo:
+        set_convoy_copies(work, iid, totals[iid])
+    payload[:] = work
+    return len(todo)
 
 
 def add_convoy_slot(payload: bytearray, item_id: int, qty: int = 1) -> bool:
@@ -845,12 +884,7 @@ def ride_label(r) -> str:
     return f"{r.name} ({name})" if r.name else name
 
 
-BOND_PER_LEVEL = 20     # 10 points showed as level 1½ and 30 as 2½ in game
-
-
-def bond_level(points: int) -> float:
-    """Bond level as the game's gauge shows it (1 – 5), from bond points."""
-    return min(5.0, 1 + points / BOND_PER_LEVEL)
+BOND_MAX = 255          # a byte; the game itself stops at 140 (level 5)
 
 
 def ride_bonds(r) -> list[tuple[int, int]]:
@@ -899,8 +933,8 @@ def add_mount(payload: bytearray, rid: int) -> bool:
 
 
 def set_mount_bond(payload: bytearray, index: int, serial: int, points: int) -> bool:
-    if not (0 <= points <= 255 and 0 < serial <= 255):
-        raise core.SaveError("Bond points are 0 – 255.")
+    if not (0 <= points <= BOND_MAX and 0 < serial <= 255):
+        raise core.SaveError(f"Bond points are 0 – {BOND_MAX}.")
     pool = mounts(payload)
     if not (0 <= index < len(pool)):
         return False
