@@ -43,7 +43,7 @@ def _str(d, ptr):
 
 
 def rows_of(d: bytes):
-    """Yield (row key, {field: u8 value}) for the first sheet of a GameData table."""
+    """Yield (row key, {field: u8 or string value}) for the first sheet of a GameData table."""
     fields, i = {}, 32
     while i + 32 <= len(d):
         np_, tp = U64(d, i), U64(d, i + 8)
@@ -55,8 +55,9 @@ def rows_of(d: bytes):
     rec = (max(o + s for _t, s, o in fields.values()) + 7) & ~7
     idx = 0
     while i + rec <= len(d) and U64(d, i) == 0 and U16(d, i + 16) == idx:
-        yield _str(d, U64(d, i + 8)), {n: d[i + o] for n, (t, s, o) in fields.items()
-                                       if t in ("u8", "b8")}
+        yield _str(d, U64(d, i + 8)), {
+            n: _str(d, U64(d, i + o)) if t == "string" else d[i + o]
+            for n, (t, s, o) in fields.items() if t in ("u8", "b8", "string")}
         i += rec
         idx += 1
 
