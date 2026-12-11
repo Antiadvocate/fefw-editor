@@ -293,7 +293,7 @@ item it can still find. Undo works, and the original stays in the slot's `.bak`.
 
 The catalogues search English name, Japanese name and id as you type; every word
 must match, so `silver bow` or `+3 sword` narrow it down. The item catalogue has
-a **Type** filter (Sword, Lance, Tome, Accessory…), and forged copies show their
+a **Type** filter (Sword, Lance, Accessory, Spell Tome…), and forged copies show their
 level (`Silver Axe +2`) even where the game's English text leaves it out. When
 you pick an inventory slot, only items of the same kind are offered; tick *Allow
 any item type* to override. The skill picker lists skills with an English name

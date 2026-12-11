@@ -71,9 +71,10 @@ class UnitRecord(_UnitRecord):
         if u is None:
             return None
         secs = core.sections(f, u)
-        items = [(i, it.id, 1 if it.magic else 0)
-                 for i, it in enumerate(core.unit_items(f, u))]
-        return Inventory(secs[0] if secs else -1, items, [])
+        rows = [(i, it.id, 1 if it.magic else 0) for i, it in enumerate(core.unit_items(f, u))]
+        # items come first in the record, so a row's position is also its index
+        return Inventory(secs[0] if secs else -1, [r for r in rows if not r[2]],
+                         [r for r in rows if r[2]])
 
 
 def _record(f: core.SaveFile, u: core.SaveUnit) -> UnitRecord:

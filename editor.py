@@ -69,7 +69,7 @@ PALETTES = {
 
 KIND_COLORS = {
     "Sword": "#ef6f7c", "Lance": "#5fa8f5", "Axe": "#e39a52", "Bow": "#8fcf6a",
-    "Tome": "#b77df0", "Staff": "#f2cc5c", "Fist": "#ff8f66", "Shield": "#4cc3c9",
+    "Spell": "#b77df0", "Staff": "#f2cc5c", "Fist": "#ff8f66", "Shield": "#4cc3c9",
     "Weapon": "#d58aa8", "Accessory": "#f29ad8", "Consumable": "#5fd3a2", "Gift": "#f7a072",
     "Spell Tome": "#c9a3ff", "Item": "#8e97a8",
 }
@@ -77,6 +77,7 @@ KIND_COLORS = {
 GRADE_COLORS = ["#7b8494", "#8b93a3", "#5aa9e6", "#4c9be0", "#4fc29a", "#3fb489",
                 "#e3c04d", "#e0ab3a", "#f0884f", "#ec7040", "#e8557a", "#d9417e"]
 
+NOT_CARRIED = ("Spell", "Weapon")    # learned spells and enemy attacks, not items
 CAT_LABEL = {"weapon": "weapons", "accessory": "accessories", "consumable": "consumables"}
 
 
@@ -288,7 +289,7 @@ class ItemPicker(ttk.Frame):
         kb.pack(side="left", padx=(6, 12))
         kb.bind("<<ComboboxSelected>>", lambda e: self.refresh())
         app.register_combo(kb)
-        ttk.Checkbutton(row, text="Internal duplicates", style="Card.TCheckbutton",
+        ttk.Checkbutton(row, text="Spells & internal entries", style="Card.TCheckbutton",
                         variable=app.show_internal, command=self.refresh).pack(side="left")
 
         self.lock_lbl = ttk.Label(self, text="", style="CardWarn.TLabel", wraplength=360)
@@ -389,7 +390,7 @@ class ItemPicker(ttk.Frame):
         hits = []
         for row in self.app.item_rows:
             iid, meta, en, jp, k, cat, shadow, blob = row
-            if shadow and not show_internal:
+            if (shadow or k in NOT_CARRIED) and not show_internal:
                 continue
             if kind != "All types" and k != kind:
                 continue
@@ -2499,7 +2500,7 @@ class App(AdvancedMixin, tk.Tk):
             for n, (_off, iid, _tag) in enumerate(inv.spells):
                 meta = names.get(iid, {})
                 tree.insert("", "end", iid=f"s{n}", text="      " + item_label(iid, meta),
-                            image=self._dot(KIND_COLORS["Tome"]), values=("Spell",),
+                            image=self._dot(KIND_COLORS["Spell"]), values=("Spell",),
                             tags=("empty",))
         if prev and tree.exists(prev[0]) and prev[0].startswith("i"):
             tree.selection_set(prev[0])

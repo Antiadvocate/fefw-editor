@@ -1048,7 +1048,7 @@ def default_save_dir() -> str | None:
 # --------------------------------------------------------------------------
 # display helpers
 # --------------------------------------------------------------------------
-ITEM_KINDS = ["Sword", "Lance", "Axe", "Bow", "Tome", "Staff", "Fist", "Shield",
+ITEM_KINDS = ["Sword", "Lance", "Axe", "Bow", "Spell", "Staff", "Fist", "Shield",
               "Weapon", "Accessory", "Consumable", "Spell Tome", "Gift", "Item"]
 
 _KIND_WORDS = [
@@ -1058,14 +1058,14 @@ _KIND_WORDS = [
     ("Lance", ("lance", "spear", "javelin", "halberd", "trident"), ("槍", "鉾", "薙刀")),
     ("Axe", ("axe", "hatchet", "tomahawk", "poleax"), ("斧",)),
     ("Bow", ("bow", "longbow", "shortbow"), ("弓",)),
-    ("Tome", ("tome", "magic book", "grimoire"), ("魔導書", "魔弾", "魔輪")),
+    ("Spell", ("tome", "magic book", "grimoire"), ("魔導書", "魔弾", "魔輪")),
     ("Fist", ("knuckle", "fist", "gauntlet", "claw", "cestus"), ("拳", "爪")),
     ("Shield", ("shield", "buckler"), ("盾",)),
 ]
 
 
 def item_kind(meta: dict) -> str:
-    """A finer, display-only type for an item (Sword, Lance, Tome, Accessory…).
+    """A finer, display-only type for an item (Sword, Lance, Spell, Accessory…).
 
     Built on top of item_category(), which stays the conservative check used to
     decide what may go into a slot; this one only picks a label and a colour.
@@ -1086,7 +1086,7 @@ def item_kind(meta: dict) -> str:
         if jp.endswith(jp_tails):
             return kind
     if cat == "weapon":
-        return "Tome" if jp.endswith("書") else "Weapon"
+        return "Spell" if jp.endswith("書") else "Weapon"
     return "Item"
 
 

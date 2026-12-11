@@ -2113,7 +2113,7 @@ MATERIALS = "Materials"
 
 def _bulk_vars(self) -> dict:
     if not hasattr(self, "bulk_vars"):
-        kinds = [k for k in layer.ITEM_KINDS if k not in ("Weapon", "Item")] + [MATERIALS]
+        kinds = [k for k in layer.ITEM_KINDS if k not in ("Weapon", "Spell", "Item")] + [MATERIALS]
         self.bulk_vars = {k: tk.BooleanVar(value=False) for k in kinds}
     return self.bulk_vars
 
