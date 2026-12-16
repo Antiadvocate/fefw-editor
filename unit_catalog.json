@@ -5,7 +5,8 @@
     "Person.bin": "40f613cfbe31b258673384f4bb795918820ac17c3853af701e302329375a0182",
     "Growth.bin": "c867449ad44a96cfa08ff404a6c228faea36706c4d783a296a96a66d0b89c43b",
     "Job.bin": "ceb835e16769e67eff91fb319758f189fc19f2ee760649c8c52fdb4418360207",
-    "Skill.bin": "5c71282ebe99239fb965eabf93eb92c8ae3a8dc37ed0600ccb4ea6bb5b6579ee"
+    "Skill.bin": "5c71282ebe99239fb965eabf93eb92c8ae3a8dc37ed0600ccb4ea6bb5b6579ee",
+    "Person_P2.bin": "d3c800d04f6d064e87313e56c2db733d931f3e6926b4afbab5d22c4f208bc101"
   },
   "entries": {
     "3d853178": {
@@ -4043,6 +4044,267 @@
       "evidence": "Passed Leda Chapter 9 addition, deployment and progression checks; other contexts untested",
       "restriction": "",
       "route_scope": "Route/part eligibility unverified; this is not a natural recruitment event."
+    },
+    "174498ae": {
+      "pid": "PID_ジュラ",
+      "name": "Jurah",
+      "aliases": [],
+      "source_offset": "Person_P2.bin 0x1200",
+      "person_serial": 100,
+      "source_flags": 57,
+      "class": "f55f5af3",
+      "class_key": "JID_無職",
+      "level": 1,
+      "hp": 23,
+      "masteries": [
+        [
+          5,
+          1960
+        ],
+        [
+          6,
+          1960
+        ],
+        [
+          8,
+          1960
+        ],
+        [
+          12,
+          1960
+        ]
+      ],
+      "items": [],
+      "magic": [
+        "196894d3",
+        "b362a7d5",
+        "3f3e67db",
+        "0ddd60ee"
+      ],
+      "skills": [
+        [],
+        [
+          "30b2ccb8",
+          "30b2ccbb",
+          "30b2ccba",
+          "30b2ccbd",
+          "30b2ccbc"
+        ],
+        [],
+        [],
+        [],
+        [
+          "30b2ccb8",
+          "30b2ccbb",
+          "30b2ccba",
+          "30b2ccbd",
+          "30b2ccbc",
+          "1c386b31",
+          "1c386b32",
+          "1c386b33",
+          "1c386b34",
+          "1c386b35",
+          "1dd72a59",
+          "ef685803",
+          "3607b9b5",
+          "4b602637",
+          "2843f09d",
+          "4d2379d0"
+        ]
+      ],
+      "recruit_flag": "加入_ジュラ",
+      "met_flag": "面識_ジュラ",
+      "default_mount": "",
+      "evidence": "Data-derived from the 1.2.0 wave 2 tables; game test pending. The data gives no starting class, so this starts with no class (JID_無職)",
+      "restriction": "",
+      "route_scope": "Recruited in Part III by their own quest; route/part eligibility unverified."
+    },
+    "080e7e37": {
+      "pid": "PID_スミルノス",
+      "name": "Smyrnos",
+      "aliases": [],
+      "source_offset": "Person_P2.bin 0x14c0",
+      "person_serial": 102,
+      "source_flags": 57,
+      "class": "f55f5af3",
+      "class_key": "JID_無職",
+      "level": 1,
+      "hp": 28,
+      "masteries": [
+        [
+          4,
+          1215
+        ],
+        [
+          5,
+          1960
+        ],
+        [
+          6,
+          1960
+        ],
+        [
+          8,
+          1960
+        ],
+        [
+          12,
+          1960
+        ]
+      ],
+      "items": [],
+      "magic": [
+        "eabf9298",
+        "0ddd60ee"
+      ],
+      "skills": [
+        [],
+        [
+          "af6b0486",
+          "af6b0485",
+          "af6b0484",
+          "30b2ccb8",
+          "30b2ccbb"
+        ],
+        [],
+        [],
+        [],
+        [
+          "af6b0486",
+          "af6b0485",
+          "af6b0484",
+          "30b2ccb8",
+          "30b2ccbb",
+          "30b2ccba",
+          "30b2ccbd",
+          "30b2ccbc",
+          "1c386b31",
+          "1c386b32",
+          "1c386b33",
+          "1c386b34",
+          "1c386b35",
+          "1dd72a59",
+          "0e0437c3",
+          "adbdea0a",
+          "4d2379d0"
+        ]
+      ],
+      "recruit_flag": "加入_スミルノス",
+      "met_flag": "面識_スミルノス",
+      "default_mount": "",
+      "evidence": "Data-derived from the 1.2.0 wave 2 tables; game test pending. The data gives no starting class, so this starts with no class (JID_無職)",
+      "restriction": "",
+      "route_scope": "Recruited in Part III by their own quest; route/part eligibility unverified."
+    },
+    "faa47df3": {
+      "pid": "PID_アウロラ",
+      "name": "Aurora",
+      "aliases": [
+        "70ec9137",
+        "895b5811",
+        "d93bef20"
+      ],
+      "source_offset": "Person_P2.bin 0x1780",
+      "person_serial": 105,
+      "source_flags": 57,
+      "class": "f55f5af3",
+      "class_key": "JID_無職",
+      "level": 1,
+      "hp": 23,
+      "masteries": [
+        [
+          1,
+          1960
+        ],
+        [
+          6,
+          1960
+        ],
+        [
+          8,
+          1960
+        ],
+        [
+          12,
+          1960
+        ]
+      ],
+      "items": [
+        "033c2823"
+      ],
+      "magic": [
+        "653c703e",
+        "43d77e2c",
+        "001cfff2",
+        "be03f811",
+        "f2cd8f20",
+        "4a315902"
+      ],
+      "skills": [
+        [
+          "312f5241",
+          "2169e35d",
+          "912bbfaf",
+          "a7f1f253"
+        ],
+        [
+          "d9bdef6e",
+          "d9bdef6d",
+          "d9bdef6c",
+          "d9bdef6b",
+          "d9bdef6a"
+        ],
+        [],
+        [
+          "312f5241",
+          "2169e35d",
+          "912bbfaf",
+          "a7f1f253",
+          "eedbe35c",
+          "51a318ec",
+          "8a3bd03c"
+        ],
+        [],
+        [
+          "d9bdef6e",
+          "d9bdef6d",
+          "d9bdef6c",
+          "d9bdef6b",
+          "d9bdef6a",
+          "1c386b31",
+          "1c386b32",
+          "1c386b33",
+          "1c386b34",
+          "1c386b35",
+          "1dd72a59",
+          "5dde0e81",
+          "f67d3c70",
+          "312f5241",
+          "2169e35d",
+          "912bbfaf",
+          "a7f1f253",
+          "661a086a",
+          "89aa1f90",
+          "92ca57fb",
+          "7bf0a036",
+          "e532a444",
+          "4c499c19",
+          "eedbe35c",
+          "51a318ec",
+          "3ce3b5cb",
+          "8a3bd03c",
+          "88d07c55",
+          "faa16f31",
+          "c383047f",
+          "f9fffe7f"
+        ]
+      ],
+      "recruit_flag": "加入_アウロラ",
+      "met_flag": "面識_アウロラ",
+      "default_mount": "",
+      "evidence": "Data-derived from the 1.2.0 wave 2 tables; game test pending. The data gives no starting class, so this starts with no class (JID_無職)",
+      "restriction": "",
+      "route_scope": "Recruited in Part III by their own quest; route/part eligibility unverified."
     }
   }
 }

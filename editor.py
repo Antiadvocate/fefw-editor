@@ -70,7 +70,7 @@ PALETTES = {
 KIND_COLORS = {
     "Sword": "#ef6f7c", "Lance": "#5fa8f5", "Axe": "#e39a52", "Bow": "#8fcf6a",
     "Spell": "#b77df0", "Staff": "#f2cc5c", "Fist": "#ff8f66", "Shield": "#4cc3c9",
-    "Weapon": "#d58aa8", "Accessory": "#f29ad8", "Consumable": "#5fd3a2", "Gift": "#f7a072",
+    "Weapon": "#d58aa8", "Accessory": "#f29ad8", "Outfit": "#e8c39e", "Consumable": "#5fd3a2", "Gift": "#f7a072",
     "Spell Tome": "#c9a3ff", "Item": "#8e97a8",
 }
 

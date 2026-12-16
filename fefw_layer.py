@@ -367,6 +367,9 @@ CONVOY_SLOT_OFFSET = 23
 # four slots earlier, and coins and pearls sit together just before the ores.
 _NO_SLOT = range(1137, 1141)
 _TREASURE, _TREASURE_OFFSET = range(646, 654), 353
+# 1.2.0 saves have 1331 slots.  Whose the two new ones are isn't known yet (the
+# wave 2 quest items, appended, is likely), so nothing is written past 1329.
+KNOWN_SLOTS = 1329
 
 
 def convoy_home(iid: int, n_slots: int) -> "int | None":
@@ -380,7 +383,7 @@ def convoy_home(iid: int, n_slots: int) -> "int | None":
         k = pos + _TREASURE_OFFSET
     else:
         k = pos + CONVOY_SLOT_OFFSET - (len(_NO_SLOT) if pos >= _NO_SLOT.stop else 0)
-    return k if 0 <= k < n_slots else None
+    return k if 0 <= k < min(n_slots, KNOWN_SLOTS) else None
 
 
 _ROWS: dict | None = None

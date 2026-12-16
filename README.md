@@ -91,8 +91,10 @@ record back into the party unchanged, keeping its level, stats, class and
 inventory. *Inferred:* the restored record reads back correctly, but play after
 a restore has not been tested.
 
-The catalogue has **67 enabled characters**, including special characters with
-individual notes. Add Unit and recruitment restoration support the four Part
+The catalogue has **70 enabled characters**, including special characters with
+individual notes. Jurah, Smyrnos and Aurora (Expansion Pass wave 2, game
+version 1.2.0) start with no class, because the game data gives them none.
+*Inferred:* not yet tested in game. Add Unit and recruitment restoration support the four Part
 1/2 routes and Eshmel Part 3 in recognized **free-time, normal pre-battle and
 chapter-start** saves. Pre-battle additions show a warning: units may have
 reduced HP/stats or be absent from the editor view. Mid-battle additions are
@@ -293,7 +295,7 @@ item it can still find. Undo works, and the original stays in the slot's `.bak`.
 
 The catalogues search English name, Japanese name and id as you type; every word
 must match, so `silver bow` or `+3 sword` narrow it down. The item catalogue has
-a **Type** filter (Sword, Lance, Accessory, Spell Tome…), and forged copies show their
+a **Type** filter (Sword, Lance, Accessory, Outfit, Spell Tome…), and forged copies show their
 level (`Silver Axe +2`) even where the game's English text leaves it out. When
 you pick an inventory slot, only items of the same kind are offered; tick *Allow
 any item type* to override. The skill picker lists skills with an English name
@@ -332,8 +334,11 @@ PNGs into `icons/items/` and `icons/units/` to use real images; see
   flags resolve).
 * Enemy and NPC records can be viewed but not edited; their layout is only partly
   known.
-* Built and tested against saves from one game version. Another version may need
-  the name tables rebuilt; unknown ids then show as `unknown <hash>`.
+* Built and tested against saves from game versions 1.1.0 and 1.2.0. Another
+  version may need the name tables rebuilt; unknown ids then show as
+  `unknown <hash>`.
+* 1.2.0 saves have two more convoy slots (1331). Which items they belong to isn't
+  known yet, so the editor leaves them alone.
 
 * Tutorial records and menu visibility are separate: the game can hide
   scenario-specific entries or unlock tutorials again during play.

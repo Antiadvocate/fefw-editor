@@ -21,6 +21,7 @@ items are listed apart.
 Writes item_stack.json: {"single": [ids that take one slot per copy],
 "gear_slots": [ids whose own slot may hold any gear]}.
 """
+import glob
 import json
 import os
 import struct
@@ -77,10 +78,7 @@ def main() -> int:
               "       (or set FEFW_ROM to it)")
         return 2
     single, gear_slots = set(), set()
-    for fn in ("Item.bin", "Item_P0.bin", "Item_P1.bin"):
-        path = os.path.join(base, fn)
-        if not os.path.isfile(path):
-            continue
+    for path in sorted(glob.glob(os.path.join(glob.escape(base), "Item*.bin"))):
         for key, row in rows_of(open(path, "rb").read()):
             uses, kind = row.get("耐久", 0), row.get("種類", 99)
             if uses >= 1 or kind <= 7 or kind == 13:

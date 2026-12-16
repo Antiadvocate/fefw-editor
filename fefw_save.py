@@ -142,7 +142,7 @@ WEAPON_TAIL = ("剣", "槍", "斧", "弓", "刀", "棍", "爪", "杖", "書", "�
 ACCESSORY_WORDS = ("守り", "腕輪", "指輪", "首飾り", "飾り", "宝石", "珠", "護符", "鍔",
                    "amulat", "amulet", "ring", "bracelet", "charm")
 # item_ids.json may carry a checked "kind" that overrides the name guesses
-KIND_CATEGORY = {"Accessory": "accessory", "Consumable": "consumable", "Gift": "misc",
+KIND_CATEGORY = {"Accessory": "accessory", "Outfit": "accessory", "Consumable": "consumable", "Gift": "misc",
                  "Spell Tome": "consumable", "Item": "misc"}
 CONSUMABLE_TAIL = ("薬", "草", "実", "果", "肉", "魚", "茶", "パン", "卵", "茸")
 
@@ -1049,7 +1049,7 @@ def default_save_dir() -> str | None:
 # display helpers
 # --------------------------------------------------------------------------
 ITEM_KINDS = ["Sword", "Lance", "Axe", "Bow", "Spell", "Staff", "Fist", "Shield",
-              "Weapon", "Accessory", "Consumable", "Spell Tome", "Gift", "Item"]
+              "Weapon", "Accessory", "Outfit", "Consumable", "Spell Tome", "Gift", "Item"]
 
 _KIND_WORDS = [
     ("Staff", ("staff", "rod", "wand"), ("杖",)),

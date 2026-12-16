@@ -34,7 +34,7 @@ def jp_to_en_all(rom: str) -> dict[str, str]:
     jp_dir = os.path.join(rom, "Msg", "JPja")
     en_dir = msbt.english_dir(os.path.join(rom, "Msg"))
     out: dict[str, str] = {}
-    files = sorted(glob.glob(os.path.join(jp_dir, "*.msbt*")),
+    files = sorted(glob.glob(os.path.join(glob.escape(jp_dir), "*.msbt*")),
                    key=lambda p: not os.path.basename(p).lower().startswith("item"))
     for jp_path in files:
         en_path = os.path.join(en_dir, os.path.basename(jp_path))
@@ -95,21 +95,45 @@ HAND_NAMES = {
     "袋": "Bag",
     "イシュマールの左腕": "Eshmel's Left Arm",
     "大熊の鉤爪": "Great Bear Claw",
+    # 1.2.0 wave 2 items: their own labels (MIID_Extra01-08)
+    # have no text in the update.  The looks take the names the game's text
+    # gives the same pieces elsewhere (垂れ耳の頭飾り "Lop Ears", ...).
+    "耳A_垂れ耳": "Lop Ears",
+    "耳B_バイソン": "Bull Horns",
+    "耳C_イヌ": "Wolf Ears",
+    "耳D_ウサギ": "Hare Ears",
+    "衣装A_ソレル系": "Sunbearer Finery",
+    "衣装B_アガルタ系": "Agarthan Uniform",
+    "衣装C_ハルハリ系": "Har Hali Regalia",
+    "衣装D_戦士系": "Arena-King Garb",
 }
 
 
+def item_keys(rom: str) -> dict[str, str]:
+    """Item id -> its IID_ key, from Item.bin and the expansion tables (Item_P*.bin)."""
+    out = {}
+    for path in sorted(glob.glob(os.path.join(glob.escape(rom), "GameData", "Item*.bin"))):
+        with open(path, "rb") as fh:
+            for key, _row in rows_of(fh.read()):
+                out.setdefault("%08x" % fnv1_64_low32(key), key)
+    return out
+
+
 def official_names(rom: str) -> dict[str, str]:
-    """Item id -> English name, through the message label in its Item.bin row."""
-    table = os.path.join(rom, "GameData", "Item.bin")
-    if not os.path.isfile(table):
-        return {}
+    """Item id -> English name, through the message label in its Item*.bin row."""
     text: dict[str, str] = {}
-    for path in glob.glob(os.path.join(msbt.english_dir(os.path.join(rom, "Msg")), "Item*.msbt*")):
+    for path in glob.glob(os.path.join(glob.escape(msbt.english_dir(os.path.join(rom, "Msg"))), "Item*.msbt*")):
         text.update(msbt.read(path))
-    with open(table, "rb") as fh:
-        rows = [(fnv1_64_low32(key), text.get(row.get("名前", ""), "").strip())
-                for key, row in rows_of(fh.read())]
-    return {"%08x" % h: en for h, en in rows if en}
+    rows = []
+    for path in sorted(glob.glob(os.path.join(glob.escape(rom), "GameData", "Item*.bin"))):
+        with open(path, "rb") as fh:
+            rows += [(fnv1_64_low32(key), text.get(row.get("名前", ""), "").strip())
+                     for key, row in rows_of(fh.read())]
+    out: dict[str, str] = {}
+    for h, en in rows:
+        if en:
+            out.setdefault("%08x" % h, en)
+    return out
 
 
 def hand_name(jp: str) -> str:
@@ -150,6 +174,12 @@ def main() -> int:
     official = official_names(ROM)
     path = os.path.join(HERE, "item_ids.json")
     items = json.load(open(path, encoding="utf8"))
+    added = 0
+    for iid, key in item_keys(ROM).items():
+        if iid not in items and key.startswith("IID_"):
+            items[iid] = {"jp": key[len("IID_"):], "en": ""}
+            added += 1
+    print("%d new item ids from the game tables" % added)
     changed = matched = 0
     for iid, meta in items.items():
         jp = unicodedata.normalize("NFKC", meta.get("jp") or "").strip()

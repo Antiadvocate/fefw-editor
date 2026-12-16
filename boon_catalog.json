@@ -737,6 +737,21 @@
           "cost": 300
         }
       ]
+    },
+    {
+      "name": "容姿変更",
+      "label": "Change Look",
+      "effect_code": 32,
+      "operation_code": 1,
+      "tiers": [
+        {
+          "tier": 1,
+          "value": 0,
+          "clear_count": 0,
+          "cost": 1000
+        }
+      ],
+      "game_label": "Change Look (Promised One and Others)"
     }
   ]
 }
