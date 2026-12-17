@@ -1836,16 +1836,15 @@ def refresh_mounts(self):
     self._mount_rows, self._pool_rows = {}, {}
     if not self.sv:
         return
-    bat_by_unit = {}
-    for l in layer.battalions(self.sv.payload):
-        bat_by_unit.setdefault(l.owner, l)
-    by_number = {}
+    by_number, carried = {}, {}
     for u in layer.find_units(self.sv.payload):
         g = layer.unit_gear(self.sv.payload, u.uid)
         if g:
             by_number[g.unit_number] = u.name
-        bat = bat_by_unit.get((g.unit_number if g else -1))
-        bat_txt = layer.battalion_label(bat) if bat else "—"
+        # the game reads the unit's own copy; older edits left the pool owner at 0
+        bat_txt = layer.battalion_label(g.legion) if (g and g.legion) else "—"
+        if g and g.legion:
+            carried.setdefault((g.legion.row, g.legion.id), u.name)
         mnt = layer.ride_label(g.ride) if (g and g.ride) else "—"
         iid = self.mount_tree.insert("", "end", text=u.name, values=(bat_txt, mnt))
         self._mount_rows[iid] = u.uid
@@ -1854,7 +1853,8 @@ def refresh_mounts(self):
     serials = _serial_names(self)
     for i, l in enumerate(layer.battalions(self.sv.payload)):
         iid = self.pool_tree.insert("", "end", text=layer.battalion_label(l),
-                                    values=("Battalion", by_number.get(l.owner, "—"), ""),
+                                    values=("Battalion", by_number.get(l.owner, "—") if l.owner else
+                                            carried.pop((l.row, l.id), "—"), ""),
                                     iid="b%d" % i)
         self._pool_rows[iid] = ("battalion", i)
     for i, r in enumerate(layer.mounts(self.sv.payload)):
@@ -1890,31 +1890,28 @@ def assign_battalion(self, clear: bool = False):
         self._core_edit(lambda f: (layer.assign_mount(f.payload, uid, idx) and f.payload) or None,
                         f"Mount → {layer.ride_label(layer.mounts(self.sv.payload)[idx])}")
         return
-    legion = None
-    ride = None
-    g = layer.unit_gear(self.sv.payload, uid)
-    if g is None:
+    if layer.unit_gear(self.sv.payload, uid) is None:
         self.flash("This unit's record has no battalion slot (the game gives it one when "
                    "the unit actually joins a battle) — nothing to write.", "warn")
         return
-    if g.ride:
-        ride = g.ride
-    if not clear:
-        if kind != "battalion":
-            self.flash("Pick a battalion or a mount in the pool first.", "info")
-            return
-        legion = layer.battalions(self.sv.payload)[idx]
-        legion = core.Legion(legion.row, g.unit_number if g else 0, legion.id)
+    if not clear and kind != "battalion":
+        self.flash("Pick a battalion or a mount in the pool first.", "info")
+        return
+    target = None if clear else layer.battalions(self.sv.payload)[idx]
+    if target is not None and target.owner and target.owner != layer.unit_gear(
+            self.sv.payload, uid).unit_number:
+        self.flash("Another unit carries this battalion. Clear it there first.", "warn")
+        return
 
     def edit(f):
-        u = layer.unit_in(f, uid)
-        gg = core.gear(f, u)
-        if gg is None:
-            return None
-        return core.with_gear(f, u, gg, ride, legion)
+        if target is None:
+            return (layer.assign_battalion(f.payload, uid, None) and f.payload) or None
+        cur = layer.battalions(f.payload)
+        i = next((i for i, l in enumerate(cur) if l == target), None)
+        return (i is not None and layer.assign_battalion(f.payload, uid, i) and f.payload) or None
 
     self._core_edit(edit, "Battalion cleared" if clear
-                    else ("Battalion → %s" % layer.battalion_label(legion)))
+                    else ("Battalion → %s" % layer.battalion_label(target)))
 
 
 def clear_mount(self):

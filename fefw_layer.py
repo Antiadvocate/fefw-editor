@@ -975,6 +975,43 @@ def set_mount_bond(payload: bytearray, index: int, serial: int, points: int) -> 
     return True
 
 
+def assign_battalion(payload: bytearray, uid: int, index: int | None) -> bool:
+    """Give unit `uid` pool battalion `index` (None clears the unit's battalion).
+    Like the game's own records, the pool entry names its owner and the unit's
+    record carries a copy; the battalion the unit had before goes back to the pool."""
+    f = core.SaveFile(bytes(payload))
+    u = unit_in(f, uid)
+    g = core.gear(f, u) if u else None
+    if g is None:
+        raise core.SaveError("This unit's record has no battalion slot yet.")
+    st = core.party_store(f)
+    if not st:
+        return False
+    pool = core.legions(f, st[2])
+    if index is not None:
+        want = pool[index]
+        same = [l for l in pool if l.id == want.id]
+        # older edits wrote only the unit's copy, leaving the pool owner at 0
+        unrecorded = [gg for gg in (core.gear(f, x) for x in f.units())
+                      if gg is not None and gg.unit_number != g.unit_number and gg.legion is not None
+                      and gg.legion.id == want.id and gg.unit_number not in {l.owner for l in same}]
+        free = [l for l in same if not l.owner]
+        if (want.owner and want.owner != g.unit_number) or (not want.owner and len(unrecorded) >= len(free)):
+            raise core.SaveError("Another unit carries this battalion. Clear it there first.")
+    pool = [core.Legion(l.row, 0, l.id) if l.owner == g.unit_number else l for l in pool]
+    new = None
+    if index is not None:
+        new = pool[index] = core.Legion(pool[index].row, g.unit_number, pool[index].id)
+    elif g.legion is None:
+        return False
+    payload[:] = core.with_legions(f, st[2], pool)
+    f = core.SaveFile(bytes(payload))
+    u = unit_in(f, uid)
+    g = core.gear(f, u)
+    payload[:] = core.with_gear(f, u, g, g.ride, new)
+    return True
+
+
 def assign_mount(payload: bytearray, uid: int, index: int | None) -> bool:
     """Give unit `uid` pool mount `index` (None clears the unit's mount)."""
     f = core.SaveFile(bytes(payload))
