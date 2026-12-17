@@ -873,6 +873,32 @@ def remove_battalion(payload: bytearray, index: int) -> bool:
 _RIDES: dict | None = None
 
 
+_LEGIONS: "dict | None" = None
+
+
+def battalion_names() -> dict[int, dict]:
+    """Battalion id (64-bit hash of its LID_ key) -> {row, jp, en, size, price[, internal]}."""
+    global _LEGIONS
+    if _LEGIONS is None:
+        with open(os.path.join(DATA_DIR, "legion_names.json"), encoding="utf8") as fh:
+            _LEGIONS = {int(k, 16): v for k, v in json.load(fh)["battalions"].items()}
+    return _LEGIONS
+
+
+def battalion_label(l) -> str:
+    meta = battalion_names().get(l.id)
+    return meta["en"] if meta else "unknown battalion (row %d)" % l.row
+
+
+def add_battalion_type(payload: bytearray, bid: int) -> bool:
+    """A new, unassigned battalion from the battalion table.  The record is
+    the game's own layout: table row, owner 0, the key's hash."""
+    meta = battalion_names().get(bid)
+    if meta is None:
+        raise core.SaveError("Choose a battalion from the list.")
+    return add_battalion(payload, core.Legion(meta["row"], 0, bid))
+
+
 def ride_names() -> dict[int, dict]:
     """Mount id (64-bit hash of its RID_ key) -> {jp, en, type, growth, unique}."""
     global _RIDES

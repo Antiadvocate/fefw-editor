@@ -775,7 +775,7 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
                 else f"{len(entries)} classes' exp → {val}")
         self._core_edit(edit, what)
 
-    def _checklist(self, title: str, rows, toggle, internal: bool = False):
+    def _checklist(self, title: str, rows, toggle, internal: "bool | str" = False):
         """Searchable checklist window that stays open.  rows(show_internal)
         gives [(key, name, secondary, ticked[, group])]; rows with a group sit
         under its header, in first-seen order.  Clicking a row calls
@@ -843,7 +843,8 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
                 flip(tree.identify_row(e.y))
 
         if internal:
-            ttk.Checkbutton(top, text="Internal classes", variable=show_all,
+            ttk.Checkbutton(top, text=internal if isinstance(internal, str) else "Internal classes",
+                            variable=show_all,
                             command=fill).pack(side="left", padx=(10, 0))
         ent.bind("<KeyRelease>", fill)
         tree.bind("<ButtonRelease-1>", click)
@@ -1810,6 +1811,8 @@ def _build_mounts(self):
                command=self.add_mount_ui).pack(side="left")
     ttk.Button(row2, text="Set bond…", style="Small.TButton",
                command=self.set_mount_bond_ui).pack(side="left", padx=(6, 0))
+    ttk.Button(row2, text="Battalions…", style="Small.TButton",
+               command=self.battalions_ui).pack(side="left", padx=(6, 0))
     ttk.Label(right, style="CardFaint.TLabel", wraplength=460, justify="left",
               text="Mount names come from the game's ride table. Bond points are stored per "
                    "rider, 0 – 255 (in game 30 showed as level 2½, 80 as level 4 "
@@ -1842,7 +1845,7 @@ def refresh_mounts(self):
         if g:
             by_number[g.unit_number] = u.name
         bat = bat_by_unit.get((g.unit_number if g else -1))
-        bat_txt = ("Battalion row %d" % bat.row) if bat else "—"
+        bat_txt = layer.battalion_label(bat) if bat else "—"
         mnt = layer.ride_label(g.ride) if (g and g.ride) else "—"
         iid = self.mount_tree.insert("", "end", text=u.name, values=(bat_txt, mnt))
         self._mount_rows[iid] = u.uid
@@ -1850,7 +1853,7 @@ def refresh_mounts(self):
             self.mount_tree.selection_set(iid)
     serials = _serial_names(self)
     for i, l in enumerate(layer.battalions(self.sv.payload)):
-        iid = self.pool_tree.insert("", "end", text=f"Battalion row {l.row}",
+        iid = self.pool_tree.insert("", "end", text=layer.battalion_label(l),
                                     values=("Battalion", by_number.get(l.owner, "—"), ""),
                                     iid="b%d" % i)
         self._pool_rows[iid] = ("battalion", i)
@@ -1911,7 +1914,7 @@ def assign_battalion(self, clear: bool = False):
         return core.with_gear(f, u, gg, ride, legion)
 
     self._core_edit(edit, "Battalion cleared" if clear
-                    else ("Battalion → row %d" % legion.row))
+                    else ("Battalion → %s" % layer.battalion_label(legion)))
 
 
 def clear_mount(self):
@@ -1933,6 +1936,43 @@ def add_mount_ui(self):
         return
     self._core_edit(lambda f: (layer.add_mount(f.payload, rid) and f.payload) or None,
                     f"Added {layer.ride_names()[rid]['en']} to the stable")
+
+
+def battalions_ui(self):
+    """Checklist of every battalion: ticking adds one to the pool, unticking
+    removes it (refused while a unit carries it)."""
+    if not self.sv:
+        return
+
+    def rows(show_all):
+        owned = {l.id for l in layer.battalions(self.sv.payload)}
+        out = [(bid, m["en"], m["jp"], bid in owned,
+                "Event crowds" if m.get("internal") else f"{m['price']:,} gold")
+               for bid, m in layer.battalion_names().items()
+               if show_all or not m.get("internal") or bid in owned]
+        return sorted(out, key=lambda r: (r[4] == "Event crowds", int(r[4].split()[0].replace(",", ""))
+                                          if r[4] != "Event crowds" else 0))
+
+    def toggle(bid, ticked):
+        name = layer.battalion_names()[bid]["en"]
+        if not ticked:
+            self._core_edit(lambda f: (layer.add_battalion_type(f.payload, bid) and f.payload) or None,
+                            f"Added battalion {name}")
+            return
+        pool = layer.battalions(self.sv.payload)
+        idx = next((i for i, l in enumerate(pool) if l.id == bid and not l.owner), None)
+        if idx is None:
+            self.flash(f"{name} is carried by a unit. Clear it from the unit first.", "warn")
+            return
+
+        def edit(f):
+            cur = layer.battalions(f.payload)
+            i = next((i for i, l in enumerate(cur) if l.id == bid and not l.owner), None)
+            return (i is not None and layer.remove_battalion(f.payload, i) and f.payload) or None
+
+        self._core_edit(edit, f"Removed battalion {name}")
+
+    self._checklist("Battalions", rows, toggle, internal="Event crowds")
 
 
 def set_mount_bond_ui(self):
@@ -2230,5 +2270,6 @@ for _name in ("push_undo", "undo", "redo", "snapshot_root", "take_snapshot",
               "assign_battalion", "remove_battalion", "copy_unit_in",
               "remove_current_unit", "revive_current_unit",
               "add_convoy_item_ui", "remove_convoy_item_ui",
-              "add_convoy_bulk_ui", "bulk_types_popup", "clear_mount", "add_mount_ui", "set_mount_bond_ui"):
+              "add_convoy_bulk_ui", "bulk_types_popup", "clear_mount", "add_mount_ui", "set_mount_bond_ui",
+              "battalions_ui"):
     setattr(AdvancedMixin, _name, globals()[_name])
