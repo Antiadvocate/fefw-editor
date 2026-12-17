@@ -5,8 +5,10 @@ names were translated from those ("Augus' teff"), not taken from the game's
 own English text ("Orgus Coffee").  The game's message files hold both
 languages under the same label (MIID_AugusTeff), so the Japanese text there
 matches an item's Japanese name exactly and the English text next to it is the
-official name.  This rewrites the "en" field of every item it can match; items
-it can't match keep their current name.
+official name.  Item.bin also names each item's message label directly (名前),
+which is used first because some ids kept an older working name.  This rewrites
+the "en" field of every item it can match; items it can't match keep their
+current name.
 
     python build_item_names.py <path to your dumped romfs folder>
 
@@ -22,6 +24,7 @@ import unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import msbt                                   # noqa: E402
+from build_item_stack import fnv1_64_low32, rows_of   # noqa: E402
 
 ROM = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("FEFW_ROM", "")
 
@@ -31,7 +34,7 @@ def jp_to_en_all(rom: str) -> dict[str, str]:
     jp_dir = os.path.join(rom, "Msg", "JPja")
     en_dir = msbt.english_dir(os.path.join(rom, "Msg"))
     out: dict[str, str] = {}
-    files = sorted(glob.glob(os.path.join(jp_dir, "*.msbt*")),
+    files = sorted(glob.glob(os.path.join(glob.escape(jp_dir), "*.msbt*")),
                    key=lambda p: not os.path.basename(p).lower().startswith("item"))
     for jp_path in files:
         en_path = os.path.join(en_dir, os.path.basename(jp_path))
@@ -52,30 +55,6 @@ def jp_to_en_all(rom: str) -> dict[str, str]:
 # 聖杖 = Wand, 秘薬 = Panacea, demon lances go by their name alone), so they
 # read consistently instead of half-Japanese.  They are not official names.
 HAND_NAMES = {
-    "グラディウスの大剣": "Gladius's Greatsword",
-    "魔槍グランシーダ": "Grasitha",
-    "カーラの聖弓": "Kalla's Bow",
-    "隠れ里の秘薬": "Hidden Village Panacea",
-    "宝石": "Gem",
-    "ジュラの氷盾": "Jurah's Ice Mirror",
-    "闇弦・黒曜[コーエン]": "Obsidian Dark String [Cohen]",
-    "マーズの熱石": "Mars's Heat Stone",
-    "フォルタナーの聖杖": "Fortuna's Wand",
-    "可憐の宝珠": "Graceful Gem",
-    "魅了の宝珠": "Charming Gem",
-    "酔狂の宝珠": "Whimsy Gem",
-    "波乱の宝珠": "Turbulent Gem",
-    "闇血の文様": "Dark Blood Crest",
-    "魔砲台": "Magic Cannon",
-    "魔砲台白": "Magic Cannon (White)",
-    "魔羽の友宝": "Magic-Plume Charm",
-    "馬毛の友宝": "Swift-Horse Charm",
-    "赤毛の友宝": "Red-Horse Charm",
-    "黒毛の友宝": "Black-Horse Charm",
-    "白毛の友宝": "White-Fur Keepsake",
-    "灰羽の友宝": "Bird-Plume Charm",
-    "白羽の友宝": "White-Plume Charm",
-    "大羽の友宝": "Strong-Plume Charm",
     # cutscene props (デモ_…)
     "紋章石": "Crest Stone",
     "フォトナ鳥": "Fortuna Bird",
@@ -116,7 +95,45 @@ HAND_NAMES = {
     "袋": "Bag",
     "イシュマールの左腕": "Eshmel's Left Arm",
     "大熊の鉤爪": "Great Bear Claw",
+    # 1.2.0 wave 2 items: their own labels (MIID_Extra01-08)
+    # have no text in the update.  The looks take the names the game's text
+    # gives the same pieces elsewhere (垂れ耳の頭飾り "Lop Ears", ...).
+    "耳A_垂れ耳": "Lop Ears",
+    "耳B_バイソン": "Bull Horns",
+    "耳C_イヌ": "Wolf Ears",
+    "耳D_ウサギ": "Hare Ears",
+    "衣装A_ソレル系": "Sunbearer Finery",
+    "衣装B_アガルタ系": "Agarthan Uniform",
+    "衣装C_ハルハリ系": "Har Hali Regalia",
+    "衣装D_戦士系": "Arena-King Garb",
 }
+
+
+def item_keys(rom: str) -> dict[str, str]:
+    """Item id -> its IID_ key, from Item.bin and the expansion tables (Item_P*.bin)."""
+    out = {}
+    for path in sorted(glob.glob(os.path.join(glob.escape(rom), "GameData", "Item*.bin"))):
+        with open(path, "rb") as fh:
+            for key, _row in rows_of(fh.read()):
+                out.setdefault("%08x" % fnv1_64_low32(key), key)
+    return out
+
+
+def official_names(rom: str) -> dict[str, str]:
+    """Item id -> English name, through the message label in its Item*.bin row."""
+    text: dict[str, str] = {}
+    for path in glob.glob(os.path.join(glob.escape(msbt.english_dir(os.path.join(rom, "Msg"))), "Item*.msbt*")):
+        text.update(msbt.read(path))
+    rows = []
+    for path in sorted(glob.glob(os.path.join(glob.escape(rom), "GameData", "Item*.bin"))):
+        with open(path, "rb") as fh:
+            rows += [(fnv1_64_low32(key), text.get(row.get("名前", ""), "").strip())
+                     for key, row in rows_of(fh.read())]
+    out: dict[str, str] = {}
+    for h, en in rows:
+        if en:
+            out.setdefault("%08x" % h, en)
+    return out
 
 
 def hand_name(jp: str) -> str:
@@ -154,14 +171,24 @@ def main() -> int:
               "       (or set FEFW_ROM to it)")
         return 2
     names = jp_to_en_all(ROM)
+    official = official_names(ROM)
     path = os.path.join(HERE, "item_ids.json")
     items = json.load(open(path, encoding="utf8"))
+    added = 0
+    for iid, key in item_keys(ROM).items():
+        if iid not in items and key.startswith("IID_"):
+            items[iid] = {"jp": key[len("IID_"):], "en": ""}
+            added += 1
+    print("%d new item ids from the game tables" % added)
     changed = matched = 0
-    for meta in items.values():
+    for iid, meta in items.items():
         jp = unicodedata.normalize("NFKC", meta.get("jp") or "").strip()
         m = re.search(r"\+(\d+)$", jp)
         base = jp[:m.start()] if m else jp
-        en = names.get(jp) or names.get(base)
+        en = official.get(iid)
+        if en and base.endswith("_戦技なし"):
+            en += " (no art)"
+        en = en or names.get(jp) or names.get(base)
         if not en:
             # per-chapter copies (…_SC18_13), cutscene props (デモ_…) and the
             # art-less copy of a weapon (…_戦技なし) take the real item's name

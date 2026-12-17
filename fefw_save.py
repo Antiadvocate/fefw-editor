@@ -142,7 +142,7 @@ WEAPON_TAIL = ("剣", "槍", "斧", "弓", "刀", "棍", "爪", "杖", "書", "�
 ACCESSORY_WORDS = ("守り", "腕輪", "指輪", "首飾り", "飾り", "宝石", "珠", "護符", "鍔",
                    "amulat", "amulet", "ring", "bracelet", "charm")
 # item_ids.json may carry a checked "kind" that overrides the name guesses
-KIND_CATEGORY = {"Accessory": "accessory", "Consumable": "consumable", "Gift": "misc",
+KIND_CATEGORY = {"Accessory": "accessory", "Outfit": "accessory", "Consumable": "consumable", "Gift": "misc",
                  "Spell Tome": "consumable", "Item": "misc"}
 CONSUMABLE_TAIL = ("薬", "草", "実", "果", "肉", "魚", "茶", "パン", "卵", "茸")
 
@@ -1048,8 +1048,8 @@ def default_save_dir() -> str | None:
 # --------------------------------------------------------------------------
 # display helpers
 # --------------------------------------------------------------------------
-ITEM_KINDS = ["Sword", "Lance", "Axe", "Bow", "Tome", "Staff", "Fist", "Shield",
-              "Weapon", "Accessory", "Consumable", "Spell Tome", "Gift", "Item"]
+ITEM_KINDS = ["Sword", "Lance", "Axe", "Bow", "Spell", "Staff", "Fist", "Shield",
+              "Weapon", "Accessory", "Outfit", "Consumable", "Spell Tome", "Gift", "Item"]
 
 _KIND_WORDS = [
     ("Staff", ("staff", "rod", "wand"), ("杖",)),
@@ -1058,14 +1058,14 @@ _KIND_WORDS = [
     ("Lance", ("lance", "spear", "javelin", "halberd", "trident"), ("槍", "鉾", "薙刀")),
     ("Axe", ("axe", "hatchet", "tomahawk", "poleax"), ("斧",)),
     ("Bow", ("bow", "longbow", "shortbow"), ("弓",)),
-    ("Tome", ("tome", "magic book", "grimoire"), ("魔導書", "魔弾", "魔輪")),
+    ("Spell", ("tome", "magic book", "grimoire"), ("魔導書", "魔弾", "魔輪")),
     ("Fist", ("knuckle", "fist", "gauntlet", "claw", "cestus"), ("拳", "爪")),
     ("Shield", ("shield", "buckler"), ("盾",)),
 ]
 
 
 def item_kind(meta: dict) -> str:
-    """A finer, display-only type for an item (Sword, Lance, Tome, Accessory…).
+    """A finer, display-only type for an item (Sword, Lance, Spell, Accessory…).
 
     Built on top of item_category(), which stays the conservative check used to
     decide what may go into a slot; this one only picks a label and a colour.
@@ -1086,7 +1086,7 @@ def item_kind(meta: dict) -> str:
         if jp.endswith(jp_tails):
             return kind
     if cat == "weapon":
-        return "Tome" if jp.endswith("書") else "Weapon"
+        return "Spell" if jp.endswith("書") else "Weapon"
     return "Item"
 
 

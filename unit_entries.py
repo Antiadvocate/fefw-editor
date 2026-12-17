@@ -280,8 +280,8 @@ def next_number(f):
     nums=[g.unit_number for _,g in all_rows]
     if len(nums)!=len(set(nums)): raise core.SaveError('Existing duplicate unit numbers must be repaired first.')
     refs=_references(f,all_rows)
-    if any(allies for _,_,allies in refs):
-        raise core.SaveError('Mount affinity references are not yet mapped; allocating a new identity is disabled.')
+    # A mount's bond entries are (person serial, points, 0): character identities,
+    # never unit numbers, so they take no part in allocation or renumbering.
     used=set(nums)|{owner for _,owner,_ in refs if owner not in (0,255)}
     # Do not recycle holes: other records may retain a historical identity.
     number=max(used,default=0)+1
@@ -460,8 +460,6 @@ def renumber(f,person,number):
         raise core.SaveError('This character has multiple live records; review them before renumbering.')
     if any(x.unit_number==number for _,x in rows): raise core.SaveError('That unit number is already used by another live unit.')
     refs=_references(f,rows)
-    if any(allies for _,_,allies in refs):
-        raise core.SaveError('Mount affinity references are not yet mapped; renumbering this save is disabled.')
     if any(owner==number for _,owner,_ in refs): raise core.SaveError('That number is still referenced by equipment.')
     if sum(x.unit_number==old for _,x in rows)>1 and any(owner==old for _,owner,_ in refs):
         raise core.SaveError('Duplicate number has ambiguous equipment ownership; cannot renumber safely.')

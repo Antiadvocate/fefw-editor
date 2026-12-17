@@ -65,7 +65,7 @@ def texts(rom: str) -> dict[str, str]:
     jp_dir = os.path.join(rom, "Msg", "JPja")
     en_dir = msbt.english_dir(os.path.join(rom, "Msg"))
     first = ("person", "job")
-    files = sorted(glob.glob(os.path.join(jp_dir, "*.msbt*")),
+    files = sorted(glob.glob(os.path.join(glob.escape(jp_dir), "*.msbt*")),
                    key=lambda p: next((i for i, f in enumerate(first)
                                        if os.path.basename(p).lower().startswith(f)),
                                       len(first)))

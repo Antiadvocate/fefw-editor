@@ -24,7 +24,7 @@ library, or a ready-made Windows `.exe`.
 | **Player** | Gold, renown EXP and Karma Shards; difficulty, mode and playthrough number; Part 1/2 and Eshmel Part 3 chapter selection, optional chapter-start files, and **Troubleshoot Progress**. |
 | **Classes** | Current and learned classes, class EXP and the EXP that masters each class, weapon ranks and mastery EXP, with batch editing. |
 | **Supports** | Support points, current level and next-level requirements, and recorded conversations. |
-| **Mounts** | The battalion and mount each unit carries, chosen from the save's pool, and removing battalions no unit carries. Mounts show their game names and each rider's bond points; add any mount type to the stable (including ones the game never offers) to assign in game or here, clear a unit's mount, and set bond points (20 per level). |
+| **Mounts** | The battalion and mount each unit carries, chosen from the save's pool. Battalions show their game names; **Battalions…** is a checklist of all 99, where ticking adds one to the pool and unticking removes it (not while a unit carries it). Mounts show their game names and each rider's bond points; add any mount type to the stable (including ones the game never offers) to assign in game or here, clear a unit's mount, and set bond points. |
 | **World map** | Show or hide places and roads, and mark places visited. |
 | **Tutorials** | Make tutorial records available or remove them, with category, state and name-evidence filters. |
 | **Blessings** | Stored EXP, level previews and **Next level at** thresholds for the gods, plus available first-audience controls. Fortuna's progression remains unknown. |
@@ -91,8 +91,10 @@ record back into the party unchanged, keeping its level, stats, class and
 inventory. *Inferred:* the restored record reads back correctly, but play after
 a restore has not been tested.
 
-The catalogue has **67 enabled characters**, including special characters with
-individual notes. Add Unit and recruitment restoration support the four Part
+The catalogue has **70 enabled characters**, including special characters with
+individual notes. Jurah, Smyrnos and Aurora (Expansion Pass wave 2, game
+version 1.2.0) start with no class, because the game data gives them none.
+*Inferred:* not yet tested in game. Add Unit and recruitment restoration support the four Part
 1/2 routes and Eshmel Part 3 in recognized **free-time, normal pre-battle and
 chapter-start** saves. Pre-battle additions show a warning: units may have
 reduced HP/stats or be absent from the editor view. Mid-battle additions are
@@ -293,7 +295,7 @@ item it can still find. Undo works, and the original stays in the slot's `.bak`.
 
 The catalogues search English name, Japanese name and id as you type; every word
 must match, so `silver bow` or `+3 sword` narrow it down. The item catalogue has
-a **Type** filter (Sword, Lance, Tome, Accessory…), and forged copies show their
+a **Type** filter (Sword, Lance, Accessory, Outfit, Spell Tome…), and forged copies show their
 level (`Silver Axe +2`) even where the game's English text leaves it out. When
 you pick an inventory slot, only items of the same kind are offered; tick *Allow
 any item type* to override. The skill picker lists skills with an English name
@@ -332,8 +334,11 @@ PNGs into `icons/items/` and `icons/units/` to use real images; see
   flags resolve).
 * Enemy and NPC records can be viewed but not edited; their layout is only partly
   known.
-* Built and tested against saves from one game version. Another version may need
-  the name tables rebuilt; unknown ids then show as `unknown <hash>`.
+* Built and tested against saves from game versions 1.1.0 and 1.2.0. Another
+  version may need the name tables rebuilt; unknown ids then show as
+  `unknown <hash>`.
+* 1.2.0 saves have two more convoy slots (1331). Which items they belong to isn't
+  known yet, so the editor leaves them alone.
 
 * Tutorial records and menu visibility are separate: the game can hide
   scenario-specific entries or unlock tutorials again during play.

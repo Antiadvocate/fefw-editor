@@ -71,9 +71,10 @@ class UnitRecord(_UnitRecord):
         if u is None:
             return None
         secs = core.sections(f, u)
-        items = [(i, it.id, 1 if it.magic else 0)
-                 for i, it in enumerate(core.unit_items(f, u))]
-        return Inventory(secs[0] if secs else -1, items, [])
+        rows = [(i, it.id, 1 if it.magic else 0) for i, it in enumerate(core.unit_items(f, u))]
+        # items come first in the record, so a row's position is also its index
+        return Inventory(secs[0] if secs else -1, [r for r in rows if not r[2]],
+                         [r for r in rows if r[2]])
 
 
 def _record(f: core.SaveFile, u: core.SaveUnit) -> UnitRecord:
@@ -361,6 +362,14 @@ def convoy_rows(payload) -> list:
 # stack of an item sits at slot = row + 23, counting slots from 0 ("slot 1008" on
 # screen is index 1007).  1.3.2 used 24 and so wrote into the neighbour's slot.
 CONVOY_SLOT_OFFSET = 23
+# Two exceptions, the same in every game-written convoy checked: the four Magic
+# Echo Stones (rows 1137-1140) have no slot, so later items (maps, gifts...) sit
+# four slots earlier, and coins and pearls sit together just before the ores.
+_NO_SLOT = range(1137, 1141)
+_TREASURE, _TREASURE_OFFSET = range(646, 654), 353
+# 1.2.0 saves have 1331 slots.  Whose the two new ones are isn't known yet (the
+# wave 2 quest items, appended, is likely), so nothing is written past 1329.
+KNOWN_SLOTS = 1329
 
 
 def convoy_home(iid: int, n_slots: int) -> "int | None":
@@ -368,8 +377,13 @@ def convoy_home(iid: int, n_slots: int) -> "int | None":
     pos = _item_rows().get(iid & 0xFFFFFFFF)
     if pos is None:
         return None
-    k = pos + CONVOY_SLOT_OFFSET
-    return k if 0 <= k < n_slots else None
+    if pos in _NO_SLOT:
+        return None
+    if pos in _TREASURE:
+        k = pos + _TREASURE_OFFSET
+    else:
+        k = pos + CONVOY_SLOT_OFFSET - (len(_NO_SLOT) if pos >= _NO_SLOT.stop else 0)
+    return k if 0 <= k < min(n_slots, KNOWN_SLOTS) else None
 
 
 _ROWS: dict | None = None
@@ -417,9 +431,16 @@ def _pool_slots() -> set:
     global _POOL
     if _POOL is None:
         ids = list(item_ids())
-        single = single_ids()
+        try:
+            with open(os.path.join(DATA_DIR, "item_stack.json"), encoding="utf8") as fh:
+                data = json.load(fh)
+            gear = {int(x, 16) for x in
+                    data.get("gear_slots", data.get("single", [])) + data.get("reported_single", [])}
+        except (OSError, ValueError):
+            gear = set()
         _POOL = {k for k in range(len(ids) + CONVOY_SLOT_OFFSET)
-                 if k - CONVOY_SLOT_OFFSET < 1 or ids[k - CONVOY_SLOT_OFFSET] in single}
+                 if k - CONVOY_SLOT_OFFSET < 1 or ids[k - CONVOY_SLOT_OFFSET] in gear}
+        _POOL -= {pos + _TREASURE_OFFSET for pos in _TREASURE}
     return _POOL
 
 
@@ -481,6 +502,28 @@ def set_convoy_copies(payload: bytearray, item_id: int, qty: int) -> bool:
     payload[:] = core.convoy_write(f, at, slots)
     need = qty - len(have[:qty])
     return add_convoy_copies(payload, iid, need) if need > 0 else True
+
+
+def stacked_gear(payload) -> list:
+    """Convoy rows holding several copies of an item that takes one slot each."""
+    conv = live_convoy(bytes(payload))
+    return [r for r in (conv.rows if conv else []) if r.qty > 1 and r.iid and not stacks(r.iid)]
+
+
+def split_gear_stacks(payload: bytearray) -> int:
+    """Give every copy in those stacks its own slot.  Returns the items split;
+    raises SaveError, changing nothing, if the convoy lacks the room."""
+    totals: dict[int, int] = {}
+    conv = live_convoy(bytes(payload))
+    for r in (conv.rows if conv else []):
+        if r.qty and r.iid and not stacks(r.iid):
+            totals[r.iid] = totals.get(r.iid, 0) + r.qty
+    todo = sorted({r.iid for r in stacked_gear(payload)})
+    work = bytearray(payload)
+    for iid in todo:
+        set_convoy_copies(work, iid, totals[iid])
+    payload[:] = work
+    return len(todo)
 
 
 def add_convoy_slot(payload: bytearray, item_id: int, qty: int = 1) -> bool:
@@ -830,6 +873,32 @@ def remove_battalion(payload: bytearray, index: int) -> bool:
 _RIDES: dict | None = None
 
 
+_LEGIONS: "dict | None" = None
+
+
+def battalion_names() -> dict[int, dict]:
+    """Battalion id (64-bit hash of its LID_ key) -> {row, jp, en, size, price[, internal]}."""
+    global _LEGIONS
+    if _LEGIONS is None:
+        with open(os.path.join(DATA_DIR, "legion_names.json"), encoding="utf8") as fh:
+            _LEGIONS = {int(k, 16): v for k, v in json.load(fh)["battalions"].items()}
+    return _LEGIONS
+
+
+def battalion_label(l) -> str:
+    meta = battalion_names().get(l.id)
+    return meta["en"] if meta else "unknown battalion (row %d)" % l.row
+
+
+def add_battalion_type(payload: bytearray, bid: int) -> bool:
+    """A new, unassigned battalion from the battalion table.  The record is
+    the game's own layout: table row, owner 0, the key's hash."""
+    meta = battalion_names().get(bid)
+    if meta is None:
+        raise core.SaveError("Choose a battalion from the list.")
+    return add_battalion(payload, core.Legion(meta["row"], 0, bid))
+
+
 def ride_names() -> dict[int, dict]:
     """Mount id (64-bit hash of its RID_ key) -> {jp, en, type, growth, unique}."""
     global _RIDES
@@ -845,12 +914,7 @@ def ride_label(r) -> str:
     return f"{r.name} ({name})" if r.name else name
 
 
-BOND_PER_LEVEL = 20     # 10 points showed as level 1½ and 30 as 2½ in game
-
-
-def bond_level(points: int) -> float:
-    """Bond level as the game's gauge shows it (1 – 5), from bond points."""
-    return min(5.0, 1 + points / BOND_PER_LEVEL)
+BOND_MAX = 255          # a byte; the game itself stops at 140 (level 5)
 
 
 def ride_bonds(r) -> list[tuple[int, int]]:
@@ -899,8 +963,8 @@ def add_mount(payload: bytearray, rid: int) -> bool:
 
 
 def set_mount_bond(payload: bytearray, index: int, serial: int, points: int) -> bool:
-    if not (0 <= points <= 255 and 0 < serial <= 255):
-        raise core.SaveError("Bond points are 0 – 255.")
+    if not (0 <= points <= BOND_MAX and 0 < serial <= 255):
+        raise core.SaveError(f"Bond points are 0 – {BOND_MAX}.")
     pool = mounts(payload)
     if not (0 <= index < len(pool)):
         return False
@@ -908,6 +972,43 @@ def set_mount_bond(payload: bytearray, index: int, serial: int, points: int) -> 
     if new == pool[index]:
         return False
     _store_ride(payload, index, new)
+    return True
+
+
+def assign_battalion(payload: bytearray, uid: int, index: int | None) -> bool:
+    """Give unit `uid` pool battalion `index` (None clears the unit's battalion).
+    Like the game's own records, the pool entry names its owner and the unit's
+    record carries a copy; the battalion the unit had before goes back to the pool."""
+    f = core.SaveFile(bytes(payload))
+    u = unit_in(f, uid)
+    g = core.gear(f, u) if u else None
+    if g is None:
+        raise core.SaveError("This unit's record has no battalion slot yet.")
+    st = core.party_store(f)
+    if not st:
+        return False
+    pool = core.legions(f, st[2])
+    if index is not None:
+        want = pool[index]
+        same = [l for l in pool if l.id == want.id]
+        # older edits wrote only the unit's copy, leaving the pool owner at 0
+        unrecorded = [gg for gg in (core.gear(f, x) for x in f.units())
+                      if gg is not None and gg.unit_number != g.unit_number and gg.legion is not None
+                      and gg.legion.id == want.id and gg.unit_number not in {l.owner for l in same}]
+        free = [l for l in same if not l.owner]
+        if (want.owner and want.owner != g.unit_number) or (not want.owner and len(unrecorded) >= len(free)):
+            raise core.SaveError("Another unit carries this battalion. Clear it there first.")
+    pool = [core.Legion(l.row, 0, l.id) if l.owner == g.unit_number else l for l in pool]
+    new = None
+    if index is not None:
+        new = pool[index] = core.Legion(pool[index].row, g.unit_number, pool[index].id)
+    elif g.legion is None:
+        return False
+    payload[:] = core.with_legions(f, st[2], pool)
+    f = core.SaveFile(bytes(payload))
+    u = unit_in(f, uid)
+    g = core.gear(f, u)
+    payload[:] = core.with_gear(f, u, g, g.ride, new)
     return True
 
 

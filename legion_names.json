@@ -1,0 +1,771 @@
+{
+ "schema": 1,
+ "source": "Legion.bin (row = table index, id = 64-bit hash of its LID_ key) and Msg English names; rows 100-108 are event crowds with no English text (hand labels, not offered for adding)",
+ "battalions": {
+  "f8c494ed7a082b5d": {
+   "row": 1,
+   "jp": "LID_ダグザ戦士隊",
+   "en": "Trap Springers",
+   "size": 6,
+   "price": 400
+  },
+  "28b4d0d47134f237": {
+   "row": 2,
+   "jp": "LID_ダグザ槍兵隊",
+   "en": "Advance Corps",
+   "size": 6,
+   "price": 400
+  },
+  "5af76083ea3d5247": {
+   "row": 3,
+   "jp": "LID_ダグザ弓兵隊",
+   "en": "Quelling Archers",
+   "size": 6,
+   "price": 400
+  },
+  "ca9abe8b1c689fa4": {
+   "row": 4,
+   "jp": "LID_ダグザ僧兵団",
+   "en": "White-Magic Mages",
+   "size": 6,
+   "price": 400
+  },
+  "7977daa162fb63cc": {
+   "row": 5,
+   "jp": "LID_炎魔法兵団",
+   "en": "Pyro Mages",
+   "size": 6,
+   "price": 400
+  },
+  "0657bbe08440e0cf": {
+   "row": 6,
+   "jp": "LID_ダグザ守護隊",
+   "en": "Flank Guards",
+   "size": 6,
+   "price": 400
+  },
+  "1343c0034d74ce47": {
+   "row": 7,
+   "jp": "LID_ダグザ守衛隊",
+   "en": "Rampart Regiment",
+   "size": 6,
+   "price": 400
+  },
+  "a44c2d1123450441": {
+   "row": 8,
+   "jp": "LID_ダグザ蛇陣隊",
+   "en": "Serpent Warriors",
+   "size": 6,
+   "price": 400
+  },
+  "303677279674dbde": {
+   "row": 9,
+   "jp": "LID_ダグザ突撃兵団",
+   "en": "Torrent Troop",
+   "size": 6,
+   "price": 600
+  },
+  "88c576ae04d2f0bf": {
+   "row": 10,
+   "jp": "LID_ダグザ死守隊",
+   "en": "Quad Defenders",
+   "size": 6,
+   "price": 600
+  },
+  "bee4537dd45e8a45": {
+   "row": 11,
+   "jp": "LID_ダグザ散陣隊",
+   "en": "Scatter Defenders",
+   "size": 6,
+   "price": 600
+  },
+  "33eb7f9cedad7701": {
+   "row": 12,
+   "jp": "LID_ダグザ重装隊",
+   "en": "Iron Bulwarks",
+   "size": 6,
+   "price": 600
+  },
+  "6260890f56262a8e": {
+   "row": 13,
+   "jp": "LID_ダグザ聖女隊",
+   "en": "Healer Collective",
+   "size": 6,
+   "price": 600
+  },
+  "04b0bb962e3cfd2d": {
+   "row": 14,
+   "jp": "LID_封計兵団",
+   "en": "Warden Troop",
+   "size": 6,
+   "price": 600
+  },
+  "448cf0d836d57968": {
+   "row": 15,
+   "jp": "LID_突撃攪乱兵団",
+   "en": "Barrage Soldiers",
+   "size": 6,
+   "price": 800
+  },
+  "117a58ccb152134b": {
+   "row": 16,
+   "jp": "LID_火計隊",
+   "en": "Flame Strategists",
+   "size": 6,
+   "price": 800
+  },
+  "e9f9c29afe629215": {
+   "row": 17,
+   "jp": "LID_毒計隊",
+   "en": "Poison Tacticians",
+   "size": 6,
+   "price": 800
+  },
+  "f4697f513aeae750": {
+   "row": 18,
+   "jp": "LID_大翼隊",
+   "en": "Pavise Flankers",
+   "size": 6,
+   "price": 800
+  },
+  "8392e4ef02edd00d": {
+   "row": 19,
+   "jp": "LID_鶴翼隊",
+   "en": "V-Form Defenders",
+   "size": 6,
+   "price": 800
+  },
+  "268b92e4f499cb54": {
+   "row": 20,
+   "jp": "LID_大蛇隊",
+   "en": "Python Warriors",
+   "size": 6,
+   "price": 800
+  },
+  "6249b60dbc3a21ee": {
+   "row": 21,
+   "jp": "LID_氷魔法兵団",
+   "en": "Ice Mages",
+   "size": 6,
+   "price": 800
+  },
+  "042c161e4d1dc74b": {
+   "row": 22,
+   "jp": "LID_共鳴僧兵団",
+   "en": "Resonance Healers",
+   "size": 6,
+   "price": 800
+  },
+  "e19d1cf2d321ad52": {
+   "row": 23,
+   "jp": "LID_対飛行工作隊",
+   "en": "Fliers' Affliction",
+   "size": 6,
+   "price": 800
+  },
+  "f6b78fa641c7ee82": {
+   "row": 24,
+   "jp": "LID_対騎兵工作隊",
+   "en": "Cavalry Crushers",
+   "size": 6,
+   "price": 800
+  },
+  "77684904698bc00f": {
+   "row": 25,
+   "jp": "LID_大火計隊",
+   "en": "Hellfire Chargers",
+   "size": 6,
+   "price": 1000
+  },
+  "47ec276cd9402651": {
+   "row": 26,
+   "jp": "LID_大毒計隊",
+   "en": "Poison Storm Co.",
+   "size": 6,
+   "price": 1000
+  },
+  "7c6c59684ec29de3": {
+   "row": 27,
+   "jp": "LID_方円兵団",
+   "en": "Enclosing Shielders",
+   "size": 6,
+   "price": 1000
+  },
+  "a6ff74050fee330c": {
+   "row": 28,
+   "jp": "LID_雷魔法兵団",
+   "en": "Lightning Callers",
+   "size": 6,
+   "price": 1000
+  },
+  "a69e1a37f96460cf": {
+   "row": 29,
+   "jp": "LID_封魔兵団",
+   "en": "Holy-Magic Wardens",
+   "size": 6,
+   "price": 1000
+  },
+  "ac1a8de6d0fde4d3": {
+   "row": 30,
+   "jp": "LID_乱闘兵団",
+   "en": "Battering Fists",
+   "size": 6,
+   "price": 1000
+  },
+  "764683ed8c7c2d44": {
+   "row": 31,
+   "jp": "LID_駆け出し傭兵団E",
+   "en": "Novice Hunters",
+   "size": 6,
+   "price": 400
+  },
+  "9ae2b70d7b128496": {
+   "row": 32,
+   "jp": "LID_下級戦士隊E",
+   "en": "Rookie Soldiers",
+   "size": 6,
+   "price": 400
+  },
+  "aa145ece3c767224": {
+   "row": 33,
+   "jp": "LID_神官見習いたちE",
+   "en": "Priest Trainees",
+   "size": 6,
+   "price": 400
+  },
+  "8431b845762ba92a": {
+   "row": 34,
+   "jp": "LID_聖なる徒弟たちE",
+   "en": "Holy Apprentices",
+   "size": 6,
+   "price": 400
+  },
+  "a8d6df8fd053caec": {
+   "row": 35,
+   "jp": "LID_魔道士の弟子たちE",
+   "en": "Mage Pupils",
+   "size": 6,
+   "price": 400
+  },
+  "bfcad04cffc004fc": {
+   "row": 36,
+   "jp": "LID_末位の呪術師衆E",
+   "en": "Lesser Mages",
+   "size": 6,
+   "price": 400
+  },
+  "fce56def2d406fcd": {
+   "row": 37,
+   "jp": "LID_新前衛兵隊E",
+   "en": "Rookie Vanguard",
+   "size": 6,
+   "price": 400
+  },
+  "aa18486e950a194a": {
+   "row": 38,
+   "jp": "LID_青銅の盾衛士隊E",
+   "en": "Bronze-Shield Guard",
+   "size": 6,
+   "price": 400
+  },
+  "0cd6741ab11186d7": {
+   "row": 39,
+   "jp": "LID_ダグザ傭兵団D",
+   "en": "Hunter-Drifters",
+   "size": 6,
+   "price": 600
+  },
+  "be346c865be1af43": {
+   "row": 40,
+   "jp": "LID_ダグザ戦士隊D",
+   "en": "Model Soldiers",
+   "size": 6,
+   "price": 600
+  },
+  "7cd81b1da8074ff9": {
+   "row": 41,
+   "jp": "LID_ダグザ神官隊D",
+   "en": "Pure Priests",
+   "size": 6,
+   "price": 600
+  },
+  "4aa13dee28982eba": {
+   "row": 42,
+   "jp": "LID_ダグザの聖職者隊D",
+   "en": "Fighting Clergy",
+   "size": 6,
+   "price": 600
+  },
+  "9f4d7bcb53845e58": {
+   "row": 43,
+   "jp": "LID_ダグザの魔道士隊D",
+   "en": "Blackfire Mages",
+   "size": 6,
+   "price": 600
+  },
+  "4883d66722f2e928": {
+   "row": 44,
+   "jp": "LID_ダグザの呪術師衆D",
+   "en": "Mage Cantors",
+   "size": 6,
+   "price": 600
+  },
+  "3e30a8dab3a981c7": {
+   "row": 45,
+   "jp": "LID_ダグザ衛兵隊D",
+   "en": "Armored Sentinels",
+   "size": 6,
+   "price": 600
+  },
+  "358b9746350eb9ea": {
+   "row": 46,
+   "jp": "LID_鉄の盾護衛隊D",
+   "en": "Iron-Shield Fighters",
+   "size": 6,
+   "price": 600
+  },
+  "f7ad59e152408e81": {
+   "row": 47,
+   "jp": "LID_腕利き傭兵団C",
+   "en": "Adept Archers",
+   "size": 6,
+   "price": 800
+  },
+  "74ae0ba4bb6b88b7": {
+   "row": 48,
+   "jp": "LID_上級戦士隊C",
+   "en": "Advanced Warriors",
+   "size": 6,
+   "price": 800
+  },
+  "e7ac36103970bd44": {
+   "row": 49,
+   "jp": "LID_高位神官隊C",
+   "en": "Elevated Priests",
+   "size": 6,
+   "price": 800
+  },
+  "4290b321478e31a9": {
+   "row": 50,
+   "jp": "LID_聖なる高弟たちC",
+   "en": "Holy Disciples",
+   "size": 6,
+   "price": 800
+  },
+  "58e7e862fabe7fd4": {
+   "row": 51,
+   "jp": "LID_魔道師範隊C",
+   "en": "Mage Instructors",
+   "size": 6,
+   "price": 800
+  },
+  "48dbffea6e380ed8": {
+   "row": 52,
+   "jp": "LID_高位の呪術師連C",
+   "en": "Elevated Mages",
+   "size": 6,
+   "price": 800
+  },
+  "0d74166cc0213f71": {
+   "row": 53,
+   "jp": "LID_歴戦の衛兵隊C",
+   "en": "Veteran Sentinels",
+   "size": 6,
+   "price": 800
+  },
+  "5f76bffea93aaa5b": {
+   "row": 54,
+   "jp": "LID_鋼の盾護衛隊C",
+   "en": "Steel-Shield Guard",
+   "size": 6,
+   "price": 800
+  },
+  "1cc8b9fdd87c627d": {
+   "row": 55,
+   "jp": "LID_精鋭傭兵団B",
+   "en": "Elite Hunters",
+   "size": 6,
+   "price": 1000
+  },
+  "3db0571ec7ee689b": {
+   "row": 56,
+   "jp": "LID_特級戦騎隊B",
+   "en": "Special Cavalry",
+   "size": 6,
+   "price": 1000
+  },
+  "4b079d05a3c60459": {
+   "row": 57,
+   "jp": "LID_光芒の神使団B",
+   "en": "Radiant Messengers",
+   "size": 6,
+   "price": 1000
+  },
+  "b15b8c3947fc8b85": {
+   "row": 58,
+   "jp": "LID_聖階祭司団B",
+   "en": "Holy Clerics",
+   "size": 6,
+   "price": 1000
+  },
+  "44b19e018acbe5ab": {
+   "row": 59,
+   "jp": "LID_常闇魔道団B",
+   "en": "Shadow Mages",
+   "size": 6,
+   "price": 1000
+  },
+  "9db91718639295c9": {
+   "row": 60,
+   "jp": "LID_特位の呪詛師団B",
+   "en": "Uplifted Hexers",
+   "size": 6,
+   "price": 1000
+  },
+  "8eb2bc6fd8cc385a": {
+   "row": 61,
+   "jp": "LID_貴仁の近衛団B",
+   "en": "Noble Bodyguards",
+   "size": 6,
+   "price": 1000
+  },
+  "99768084f887c8c3": {
+   "row": 62,
+   "jp": "LID_銀の盾護衛団B",
+   "en": "Silver-Shield Guard",
+   "size": 6,
+   "price": 1000
+  },
+  "5ec98568078dd7b8": {
+   "row": 63,
+   "jp": "LID_ダグザ麒麟団A",
+   "en": "Qilin Squad",
+   "size": 6,
+   "price": 1200
+  },
+  "d98627b46d832640": {
+   "row": 64,
+   "jp": "LID_ダグザ鳳凰隊A",
+   "en": "Fenghuang Squad",
+   "size": 6,
+   "price": 1200
+  },
+  "584a03d31984a9ae": {
+   "row": 65,
+   "jp": "LID_ダグザ神羊団A",
+   "en": "Shen Yang Squad",
+   "size": 6,
+   "price": 1200
+  },
+  "1539b66f38bc685c": {
+   "row": 66,
+   "jp": "LID_ダグザ白澤団A",
+   "en": "Bai Ze Squad",
+   "size": 6,
+   "price": 1200
+  },
+  "26ceaad1959f2179": {
+   "row": 67,
+   "jp": "LID_ダグザ渾沌隊A",
+   "en": "Yin Squad",
+   "size": 6,
+   "price": 1200
+  },
+  "19021f74c4f5e7f4": {
+   "row": 68,
+   "jp": "LID_ダグザ太陰団A",
+   "en": "Hundun Squad",
+   "size": 6,
+   "price": 1200
+  },
+  "f19d9396cb785068": {
+   "row": 69,
+   "jp": "LID_ダグザ霊亀団A",
+   "en": "Linggui Squad",
+   "size": 6,
+   "price": 1200
+  },
+  "d28c295c0c713cfd": {
+   "row": 70,
+   "jp": "LID_神鉄の盾護衛団A",
+   "en": "Divine-Shield Guard",
+   "size": 6,
+   "price": 1200
+  },
+  "35384d8f48daeea4": {
+   "row": 71,
+   "jp": "LID_塩湖を守る会E",
+   "en": "Salt Lake Protectors",
+   "size": 6,
+   "price": 500
+  },
+  "febe0e49efcd5f81": {
+   "row": 72,
+   "jp": "LID_レギア薫風団E",
+   "en": "Regia Breeze Co.",
+   "size": 6,
+   "price": 500
+  },
+  "26f5017250d2dc8b": {
+   "row": 73,
+   "jp": "LID_リョーザン山賊団D",
+   "en": "Lyoshan Bandits",
+   "size": 6,
+   "price": 700
+  },
+  "9f76bc0183940771": {
+   "row": 74,
+   "jp": "LID_ヴァンダル防衛班D",
+   "en": "Vandahl Security",
+   "size": 6,
+   "price": 700
+  },
+  "59da59c222f53f4e": {
+   "row": 75,
+   "jp": "LID_ジュラ司書隊D",
+   "en": "Jurah's Librarians",
+   "size": 6,
+   "price": 700
+  },
+  "c9351cd39b98236f": {
+   "row": 76,
+   "jp": "LID_トバリンの太陽団D",
+   "en": "Twalinn Sun Squad",
+   "size": 6,
+   "price": 700
+  },
+  "ca62bc94c1247805": {
+   "row": 77,
+   "jp": "LID_アウロラ星見部D",
+   "en": "Aurora's Stargazers",
+   "size": 6,
+   "price": 700
+  },
+  "6b94179053ce095e": {
+   "row": 78,
+   "jp": "LID_アラゴ黒魔法団C",
+   "en": "Aragonian Mages",
+   "size": 6,
+   "price": 900
+  },
+  "eda36b925b85d105": {
+   "row": 79,
+   "jp": "LID_フィーナ漁業組合C",
+   "en": "Fina Fishing Guild",
+   "size": 6,
+   "price": 900
+  },
+  "1e97cea6bd8b494f": {
+   "row": 80,
+   "jp": "LID_猛牛黒豹後援会C",
+   "en": "Twin Jewel Fans",
+   "size": 6,
+   "price": 900
+  },
+  "567378246763db20": {
+   "row": 81,
+   "jp": "LID_クローヴ発掘隊C",
+   "en": "Pandora Port Guard",
+   "size": 6,
+   "price": 900
+  },
+  "1b538ea2106a7f00": {
+   "row": 82,
+   "jp": "LID_ヤーマン連合C",
+   "en": "Yaaman Alliance",
+   "size": 6,
+   "price": 900
+  },
+  "2cb11a43b1f3c1a8": {
+   "row": 83,
+   "jp": "LID_アレクトーの明星C",
+   "en": "Alecto Morningstars",
+   "size": 6,
+   "price": 900
+  },
+  "dd9e9d0f20d63347": {
+   "row": 84,
+   "jp": "LID_モンス鉄壁団C",
+   "en": "Mons Iron Squad",
+   "size": 6,
+   "price": 900
+  },
+  "042d9289c59786dc": {
+   "row": 85,
+   "jp": "LID_アイソボス曲馬団B",
+   "en": "Troupe of Aesobos",
+   "size": 6,
+   "price": 1100
+  },
+  "03d868a12dd82cbf": {
+   "row": 86,
+   "jp": "LID_メガエラ獅子隊B",
+   "en": "Lions of Megaira",
+   "size": 6,
+   "price": 1100
+  },
+  "c7efc8295d591456": {
+   "row": 87,
+   "jp": "LID_大農園警護隊B",
+   "en": "Orchard Guards",
+   "size": 6,
+   "price": 1100
+  },
+  "ee09eed8b57c77ae": {
+   "row": 88,
+   "jp": "LID_カーラ歌劇団B",
+   "en": "Kalla's Divas",
+   "size": 6,
+   "price": 1100
+  },
+  "108c31d67d9aef57": {
+   "row": 89,
+   "jp": "LID_アイギーナ呪術団B",
+   "en": "Aegina Monks",
+   "size": 6,
+   "price": 1100
+  },
+  "bab92aaaa29197cd": {
+   "row": 90,
+   "jp": "LID_秘術の使い手たちB",
+   "en": "Secret-Art Wielders",
+   "size": 6,
+   "price": 1100
+  },
+  "bcddac5b32c60552": {
+   "row": 91,
+   "jp": "LID_ブレザ竜牙隊B",
+   "en": "Breza's Bau Squad",
+   "size": 6,
+   "price": 1100
+  },
+  "ce96dc71f0a35d07": {
+   "row": 92,
+   "jp": "LID_マオンの宵闇団B",
+   "en": "Mahón Twilighters",
+   "size": 6,
+   "price": 1100
+  },
+  "d15faf566f9fa792": {
+   "row": 93,
+   "jp": "LID_スミルノス魔道隊A",
+   "en": "Smyrnos's Mages",
+   "size": 6,
+   "price": 1300
+  },
+  "7edb1d47cf18c245": {
+   "row": 94,
+   "jp": "LID_トリスタンの末裔A",
+   "en": "Children of Tristan",
+   "size": 6,
+   "price": 1300
+  },
+  "b2fd46a1fec8f1bb": {
+   "row": 95,
+   "jp": "LID_古王国の末裔たちA",
+   "en": "Antiquity Seekers",
+   "size": 6,
+   "price": 1300
+  },
+  "15f610c062600862": {
+   "row": 96,
+   "jp": "LID_アーシラー戦士団A",
+   "en": "Asherah Warriors",
+   "size": 6,
+   "price": 1300
+  },
+  "c36f98b3ff829c78": {
+   "row": 97,
+   "jp": "LID_ハル・ハリ戦士隊A",
+   "en": "Headsmen",
+   "size": 6,
+   "price": 1300
+  },
+  "555686dabe46a6c1": {
+   "row": 98,
+   "jp": "LID_ブリギットの牙A",
+   "en": "Brigid Spirit Squad",
+   "size": 6,
+   "price": 1300
+  },
+  "b48af7fc221b4562": {
+   "row": 99,
+   "jp": "LID_黒色鉄拳団A",
+   "en": "Fists of Black Smoke",
+   "size": 6,
+   "price": 1300
+  },
+  "0cad8ffb33733345": {
+   "row": 100,
+   "jp": "LID_市民",
+   "en": "Citizens",
+   "size": 24,
+   "price": 0,
+   "internal": true
+  },
+  "2533f982ea1ef5f9": {
+   "row": 101,
+   "jp": "LID_市民_追加群衆",
+   "en": "Citizens (extra crowd)",
+   "size": 24,
+   "price": 0,
+   "internal": true
+  },
+  "fe1eecd86cc01e0d": {
+   "row": 102,
+   "jp": "LID_市民2",
+   "en": "Citizens 2",
+   "size": 24,
+   "price": 0,
+   "internal": true
+  },
+  "af7dbc94f5e163e1": {
+   "row": 103,
+   "jp": "LID_市民2_追加群衆",
+   "en": "Citizens 2 (extra crowd)",
+   "size": 24,
+   "price": 0,
+   "internal": true
+  },
+  "a9383796c7204096": {
+   "row": 104,
+   "jp": "LID_神官",
+   "en": "Priests",
+   "size": 0,
+   "price": 0,
+   "internal": true
+  },
+  "40fd8cd4b3c57dc0": {
+   "row": 105,
+   "jp": "LID_神官_追加群衆",
+   "en": "Priests (extra crowd)",
+   "size": 24,
+   "price": 0,
+   "internal": true
+  },
+  "cbcea11a042074c4": {
+   "row": 106,
+   "jp": "LID_鉱夫",
+   "en": "Miners",
+   "size": 0,
+   "price": 0,
+   "internal": true
+  },
+  "fa69dfbdfcf819aa": {
+   "row": 107,
+   "jp": "LID_鉱夫_追加群衆",
+   "en": "Miners (extra crowd)",
+   "size": 24,
+   "price": 0,
+   "internal": true
+  },
+  "79ace9b3f51e63d2": {
+   "row": 108,
+   "jp": "LID_大突破兵団",
+   "en": "Breakthrough Corps",
+   "size": 0,
+   "price": 0,
+   "internal": true
+  }
+ }
+}

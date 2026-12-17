@@ -775,7 +775,7 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
                 else f"{len(entries)} classes' exp → {val}")
         self._core_edit(edit, what)
 
-    def _checklist(self, title: str, rows, toggle, internal: bool = False):
+    def _checklist(self, title: str, rows, toggle, internal: "bool | str" = False):
         """Searchable checklist window that stays open.  rows(show_internal)
         gives [(key, name, secondary, ticked[, group])]; rows with a group sit
         under its header, in first-seen order.  Clicking a row calls
@@ -843,7 +843,8 @@ class AdvancedMixin(MapPageMixin, TutorialPageMixin, BlessingPageMixin, FastTrav
                 flip(tree.identify_row(e.y))
 
         if internal:
-            ttk.Checkbutton(top, text="Internal classes", variable=show_all,
+            ttk.Checkbutton(top, text=internal if isinstance(internal, str) else "Internal classes",
+                            variable=show_all,
                             command=fill).pack(side="left", padx=(10, 0))
         ent.bind("<KeyRelease>", fill)
         tree.bind("<ButtonRelease-1>", click)
@@ -1810,12 +1811,14 @@ def _build_mounts(self):
                command=self.add_mount_ui).pack(side="left")
     ttk.Button(row2, text="Set bond…", style="Small.TButton",
                command=self.set_mount_bond_ui).pack(side="left", padx=(6, 0))
+    ttk.Button(row2, text="Battalions…", style="Small.TButton",
+               command=self.battalions_ui).pack(side="left", padx=(6, 0))
     ttk.Label(right, style="CardFaint.TLabel", wraplength=460, justify="left",
               text="Mount names come from the game's ride table. Bond points are stored per "
-                   "rider, 20 points per level (from an in-game check: 10 = Lv 1½, 30 = Lv 2½), "
-                   "so 80 is level 5. Inferred: "
-                   "adding mounts (any type, including ones the game never offers), bonds and "
-                   "mount assignment are untested in game, so check after loading."
+                   "rider, 0 – 255 (in game 30 showed as level 2½, 80 as level 4 "
+                   "and a little, and 140 is the maximum). Adding mounts and setting bonds "
+                   "were checked in game. Inferred: assigning or clearing a mount here is "
+                   "untested, so check after loading."
               ).pack(anchor="w", pady=(8, 0))
 
 
@@ -1833,16 +1836,15 @@ def refresh_mounts(self):
     self._mount_rows, self._pool_rows = {}, {}
     if not self.sv:
         return
-    bat_by_unit = {}
-    for l in layer.battalions(self.sv.payload):
-        bat_by_unit.setdefault(l.owner, l)
-    by_number = {}
+    by_number, carried = {}, {}
     for u in layer.find_units(self.sv.payload):
         g = layer.unit_gear(self.sv.payload, u.uid)
         if g:
             by_number[g.unit_number] = u.name
-        bat = bat_by_unit.get((g.unit_number if g else -1))
-        bat_txt = ("Battalion row %d" % bat.row) if bat else "—"
+        # the game reads the unit's own copy; older edits left the pool owner at 0
+        bat_txt = layer.battalion_label(g.legion) if (g and g.legion) else "—"
+        if g and g.legion:
+            carried.setdefault((g.legion.row, g.legion.id), u.name)
         mnt = layer.ride_label(g.ride) if (g and g.ride) else "—"
         iid = self.mount_tree.insert("", "end", text=u.name, values=(bat_txt, mnt))
         self._mount_rows[iid] = u.uid
@@ -1850,13 +1852,14 @@ def refresh_mounts(self):
             self.mount_tree.selection_set(iid)
     serials = _serial_names(self)
     for i, l in enumerate(layer.battalions(self.sv.payload)):
-        iid = self.pool_tree.insert("", "end", text=f"Battalion row {l.row}",
-                                    values=("Battalion", by_number.get(l.owner, "—"), ""),
+        iid = self.pool_tree.insert("", "end", text=layer.battalion_label(l),
+                                    values=("Battalion", by_number.get(l.owner, "—") if l.owner else
+                                            carried.pop((l.row, l.id), "—"), ""),
                                     iid="b%d" % i)
         self._pool_rows[iid] = ("battalion", i)
     for i, r in enumerate(layer.mounts(self.sv.payload)):
         meta = layer.ride_names().get(r.id) or {}
-        bonds = ", ".join(f"{serials.get(s, '#%d' % s)} {pts} (Lv {layer.bond_level(pts):.1f})"
+        bonds = ", ".join(f"{serials.get(s, '#%d' % s)} {pts}"
                           for s, pts in layer.ride_bonds(r))
         iid = self.pool_tree.insert("", "end", text=layer.ride_label(r),
                                     values=(meta.get("type") or "Mount",
@@ -1887,31 +1890,28 @@ def assign_battalion(self, clear: bool = False):
         self._core_edit(lambda f: (layer.assign_mount(f.payload, uid, idx) and f.payload) or None,
                         f"Mount → {layer.ride_label(layer.mounts(self.sv.payload)[idx])}")
         return
-    legion = None
-    ride = None
-    g = layer.unit_gear(self.sv.payload, uid)
-    if g is None:
+    if layer.unit_gear(self.sv.payload, uid) is None:
         self.flash("This unit's record has no battalion slot (the game gives it one when "
                    "the unit actually joins a battle) — nothing to write.", "warn")
         return
-    if g.ride:
-        ride = g.ride
-    if not clear:
-        if kind != "battalion":
-            self.flash("Pick a battalion or a mount in the pool first.", "info")
-            return
-        legion = layer.battalions(self.sv.payload)[idx]
-        legion = core.Legion(legion.row, g.unit_number if g else 0, legion.id)
+    if not clear and kind != "battalion":
+        self.flash("Pick a battalion or a mount in the pool first.", "info")
+        return
+    target = None if clear else layer.battalions(self.sv.payload)[idx]
+    if target is not None and target.owner and target.owner != layer.unit_gear(
+            self.sv.payload, uid).unit_number:
+        self.flash("Another unit carries this battalion. Clear it there first.", "warn")
+        return
 
     def edit(f):
-        u = layer.unit_in(f, uid)
-        gg = core.gear(f, u)
-        if gg is None:
-            return None
-        return core.with_gear(f, u, gg, ride, legion)
+        if target is None:
+            return (layer.assign_battalion(f.payload, uid, None) and f.payload) or None
+        cur = layer.battalions(f.payload)
+        i = next((i for i, l in enumerate(cur) if l == target), None)
+        return (i is not None and layer.assign_battalion(f.payload, uid, i) and f.payload) or None
 
     self._core_edit(edit, "Battalion cleared" if clear
-                    else ("Battalion → row %d" % legion.row))
+                    else ("Battalion → %s" % layer.battalion_label(target)))
 
 
 def clear_mount(self):
@@ -1935,6 +1935,43 @@ def add_mount_ui(self):
                     f"Added {layer.ride_names()[rid]['en']} to the stable")
 
 
+def battalions_ui(self):
+    """Checklist of every battalion: ticking adds one to the pool, unticking
+    removes it (refused while a unit carries it)."""
+    if not self.sv:
+        return
+
+    def rows(show_all):
+        owned = {l.id for l in layer.battalions(self.sv.payload)}
+        out = [(bid, m["en"], m["jp"], bid in owned,
+                "Event crowds" if m.get("internal") else f"{m['price']:,} gold")
+               for bid, m in layer.battalion_names().items()
+               if show_all or not m.get("internal") or bid in owned]
+        return sorted(out, key=lambda r: (r[4] == "Event crowds", int(r[4].split()[0].replace(",", ""))
+                                          if r[4] != "Event crowds" else 0))
+
+    def toggle(bid, ticked):
+        name = layer.battalion_names()[bid]["en"]
+        if not ticked:
+            self._core_edit(lambda f: (layer.add_battalion_type(f.payload, bid) and f.payload) or None,
+                            f"Added battalion {name}")
+            return
+        pool = layer.battalions(self.sv.payload)
+        idx = next((i for i, l in enumerate(pool) if l.id == bid and not l.owner), None)
+        if idx is None:
+            self.flash(f"{name} is carried by a unit. Clear it from the unit first.", "warn")
+            return
+
+        def edit(f):
+            cur = layer.battalions(f.payload)
+            i = next((i for i, l in enumerate(cur) if l.id == bid and not l.owner), None)
+            return (i is not None and layer.remove_battalion(f.payload, i) and f.payload) or None
+
+        self._core_edit(edit, f"Removed battalion {name}")
+
+    self._checklist("Battalions", rows, toggle, internal="Event crowds")
+
+
 def set_mount_bond_ui(self):
     kind, idx = _pool_pick(self)
     if kind != "mount" or not self.sv:
@@ -1948,15 +1985,15 @@ def set_mount_bond_ui(self):
         s = next((k for k, v in serials.items() if v == u.name), None)
         if s:
             present[s] = u.name
-    rows = [(s, n, f"{have[s]} points, Lv {layer.bond_level(have[s]):.1f}" if s in have else "no bond yet")
+    rows = [(s, n, f"{have[s]} points" if s in have else "no bond yet")
             for s, n in sorted(present.items(), key=lambda kv: kv[1])]
     serial = self._picker(f"Bond with {layer.ride_label(r)}: pick the rider", rows)
     if serial is None:
         return
     pts = _ask_number(self, "Bond points", f"{present[serial]}'s bond points with "
-                      f"{layer.ride_label(r)} (0 – 255).\n{layer.BOND_PER_LEVEL} points per level: "
-                      f"{layer.BOND_PER_LEVEL} = Lv 2, {4 * layer.BOND_PER_LEVEL} = Lv 5 (max).",
-                      have.get(serial, 0), 255)
+                      f"{layer.ride_label(r)} (0 – {layer.BOND_MAX}).\n"
+                      "Seen in game: 30 = level 2½, 80 = level 4 and a little, 140 = maximum.",
+                      have.get(serial, 0), layer.BOND_MAX)
     if pts is None:
         return
     self._core_edit(lambda f: (layer.set_mount_bond(f.payload, idx, serial, pts) and f.payload)
@@ -2113,7 +2150,7 @@ MATERIALS = "Materials"
 
 def _bulk_vars(self) -> dict:
     if not hasattr(self, "bulk_vars"):
-        kinds = [k for k in layer.ITEM_KINDS if k not in ("Weapon", "Item")] + [MATERIALS]
+        kinds = [k for k in layer.ITEM_KINDS if k not in ("Weapon", "Spell", "Item")] + [MATERIALS]
         self.bulk_vars = {k: tk.BooleanVar(value=False) for k in kinds}
     return self.bulk_vars
 
@@ -2230,5 +2267,6 @@ for _name in ("push_undo", "undo", "redo", "snapshot_root", "take_snapshot",
               "assign_battalion", "remove_battalion", "copy_unit_in",
               "remove_current_unit", "revive_current_unit",
               "add_convoy_item_ui", "remove_convoy_item_ui",
-              "add_convoy_bulk_ui", "bulk_types_popup", "clear_mount", "add_mount_ui", "set_mount_bond_ui"):
+              "add_convoy_bulk_ui", "bulk_types_popup", "clear_mount", "add_mount_ui", "set_mount_bond_ui",
+              "battalions_ui"):
     setattr(AdvancedMixin, _name, globals()[_name])

@@ -31,7 +31,7 @@ NAMEY = re.compile(r"^[^\s\d][^\s]{2,79}$")
 def game_strings(gamedata: str):
     """Null-terminated names from the game's data files, ASCII or Japanese."""
     out = set()
-    for path in glob.glob(os.path.join(gamedata, "*.bin")):
+    for path in glob.glob(os.path.join(glob.escape(gamedata), "*.bin")):
         data = open(path, "rb").read()
         start = 0
         for m in re.finditer(rb"\x00", data):

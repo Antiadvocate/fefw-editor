@@ -25,7 +25,7 @@ ROM = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("FEFW_ROM", "")
 
 def sid_keys() -> list:
     out = set()
-    for path in glob.glob(os.path.join(ROM, "GameData", "Skill*.bin")):
+    for path in glob.glob(os.path.join(glob.escape(ROM), "GameData", "Skill*.bin")):
         data = open(path, "rb").read()
         start = 0
         for m in re.finditer(rb"\x00", data):

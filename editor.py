@@ -69,14 +69,15 @@ PALETTES = {
 
 KIND_COLORS = {
     "Sword": "#ef6f7c", "Lance": "#5fa8f5", "Axe": "#e39a52", "Bow": "#8fcf6a",
-    "Tome": "#b77df0", "Staff": "#f2cc5c", "Fist": "#ff8f66", "Shield": "#4cc3c9",
-    "Weapon": "#d58aa8", "Accessory": "#f29ad8", "Consumable": "#5fd3a2", "Gift": "#f7a072",
+    "Spell": "#b77df0", "Staff": "#f2cc5c", "Fist": "#ff8f66", "Shield": "#4cc3c9",
+    "Weapon": "#d58aa8", "Accessory": "#f29ad8", "Outfit": "#e8c39e", "Consumable": "#5fd3a2", "Gift": "#f7a072",
     "Spell Tome": "#c9a3ff", "Item": "#8e97a8",
 }
 
 GRADE_COLORS = ["#7b8494", "#8b93a3", "#5aa9e6", "#4c9be0", "#4fc29a", "#3fb489",
                 "#e3c04d", "#e0ab3a", "#f0884f", "#ec7040", "#e8557a", "#d9417e"]
 
+NOT_CARRIED = ("Spell", "Weapon")    # learned spells and enemy attacks, not items
 CAT_LABEL = {"weapon": "weapons", "accessory": "accessories", "consumable": "consumables"}
 
 
@@ -288,7 +289,7 @@ class ItemPicker(ttk.Frame):
         kb.pack(side="left", padx=(6, 12))
         kb.bind("<<ComboboxSelected>>", lambda e: self.refresh())
         app.register_combo(kb)
-        ttk.Checkbutton(row, text="Internal duplicates", style="Card.TCheckbutton",
+        ttk.Checkbutton(row, text="Spells & internal entries", style="Card.TCheckbutton",
                         variable=app.show_internal, command=self.refresh).pack(side="left")
 
         self.lock_lbl = ttk.Label(self, text="", style="CardWarn.TLabel", wraplength=360)
@@ -389,7 +390,7 @@ class ItemPicker(ttk.Frame):
         hits = []
         for row in self.app.item_rows:
             iid, meta, en, jp, k, cat, shadow, blob = row
-            if shadow and not show_internal:
+            if (shadow or k in NOT_CARRIED) and not show_internal:
                 continue
             if kind != "All types" and k != kind:
                 continue
@@ -1256,6 +1257,8 @@ class App(AdvancedMixin, tk.Tk):
         self.conv_problem_lbl.pack(fill="x")
         self.conv_repair_btn = ttk.Button(self.conv_problem, text="Repair convoy",
                                           style="Accent.TButton", command=self.repair_convoy_ui)
+        self.conv_split_btn = ttk.Button(self.conv_problem, text="Split stacks",
+                                         style="Accent.TButton", command=self.split_stacks_ui)
         self.conv_filter = SearchEntry(left, "Filter the convoy…", self.refresh_convoy)
         self.conv_filter.pack(fill="x", pady=(0, 6))
         ctl = ttk.Frame(left, style="Card.TFrame")
@@ -2497,7 +2500,7 @@ class App(AdvancedMixin, tk.Tk):
             for n, (_off, iid, _tag) in enumerate(inv.spells):
                 meta = names.get(iid, {})
                 tree.insert("", "end", iid=f"s{n}", text="      " + item_label(iid, meta),
-                            image=self._dot(KIND_COLORS["Tome"]), values=("Spell",),
+                            image=self._dot(KIND_COLORS["Spell"]), values=("Spell",),
                             tags=("empty",))
         if prev and tree.exists(prev[0]) and prev[0].startswith("i"):
             tree.selection_set(prev[0])
@@ -2674,7 +2677,19 @@ class App(AdvancedMixin, tk.Tk):
         self.conv_count.configure(text="" if conv is None else
                                   f"{total} items · {conv.slots} slots" if shown == total
                                   else f"{shown} of {total} items")
-        if salvage:
+        stacked = layer.stacked_gear(bytes(self.sv.payload)) if conv is not None else []
+        for btn in (self.conv_repair_btn, self.conv_split_btn):
+            btn.pack_forget()
+        if stacked:
+            self.conv_problem_lbl.configure(
+                text=f"⚠ {len(stacked)} convoy row(s) hold several copies of an item the game "
+                     "keeps one per slot (weapons, staves, shields, accessories…), e.g. "
+                     f"{item_label(stacked[0].iid)} ×{stacked[0].qty}. Split stacks gives every "
+                     f"copy its own slot: {sum(r.qty - 1 for r in stacked)} more slots, "
+                     f"{layer.convoy_free_gear_slots(bytes(self.sv.payload))} free. Undo works.")
+            self.conv_split_btn.pack(anchor="w", pady=(6, 0))
+            self.conv_problem.pack(fill="x", pady=(0, 6), before=self.conv_filter)
+        elif salvage:
             n_items = sum(1 for sl in salvage[1] if sl.item)
             self.conv_problem_lbl.configure(
                 text="⚠ This convoy list is damaged: an older version's “Add” wrote an item "
@@ -2690,6 +2705,22 @@ class App(AdvancedMixin, tk.Tk):
         if keep:
             tree.selection_set(keep)
             tree.see(keep[-1])
+
+    def split_stacks_ui(self):
+        stacked = layer.stacked_gear(bytes(self.sv.payload)) if self.sv else []
+        n = len(stacked)
+        if not n:
+            self.flash("No stacked one-per-slot items in this convoy.")
+            return
+        need = sum(r.qty - 1 for r in stacked)
+        room = layer.convoy_free_gear_slots(bytes(self.sv.payload))
+        if need > room:
+            self.flash(f"Splitting needs {need} more slots and the convoy has {room} free. "
+                       "Lower some quantities first (select a row, Set qty).", "warn")
+            return
+        if self._core_edit(lambda f: (layer.split_gear_stacks(f.payload) and f.payload) or None,
+                           f"Convoy: split {n} stacked row(s) into one copy per slot"):
+            self.refresh_convoy()
 
     def repair_convoy_ui(self):
         got = layer.salvage_convoy(bytes(self.sv.payload)) if self.sv else None

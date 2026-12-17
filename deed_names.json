@@ -3257,6 +3257,30 @@
       "target": 1,
       "reward": 5000,
       "editing_note": "Read-only. The game stores this when that path's Part I is first cleared and deletes it otherwise: a save edited to 2 lost the record on the game's next save. The clear itself is outside this save slot."
+    },
+    "875b83f9": {
+      "name": "実績状態_P0にバージョンアップ",
+      "label": "Performed the free update to Version 1.0.1",
+      "category": "Updates",
+      "target": 1,
+      "reward": 1000,
+      "editing_note": "Read-only. The game grants this itself for installing that update (Reward_P2.bin); claim it in Notable Deeds. Record name inferred from the Part I deeds; not yet seen in a save."
+    },
+    "e2a39bfe": {
+      "name": "実績状態_P1にバージョンアップ",
+      "label": "Performed the free update to Version 1.1.0",
+      "category": "Updates",
+      "target": 1,
+      "reward": 1000,
+      "editing_note": "Read-only. The game grants this itself for installing that update (Reward_P2.bin); claim it in Notable Deeds. Record name inferred from the Part I deeds; not yet seen in a save."
+    },
+    "70d7138f": {
+      "name": "実績状態_P2にバージョンアップ",
+      "label": "Performed the free update to Version 1.2.0",
+      "category": "Updates",
+      "target": 1,
+      "reward": 1000,
+      "editing_note": "Read-only. The game grants this itself for installing that update (Reward_P2.bin); claim it in Notable Deeds. Record name inferred from the Part I deeds; not yet seen in a save."
     }
   }
 }
