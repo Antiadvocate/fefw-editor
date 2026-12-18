@@ -7,6 +7,7 @@ import fefw_layer as layer
 import story
 import story_start
 import story_troubleshoot
+from ui_util import ScrollableFrame
 
 WARNING_TITLE = 'CAUTION - UNEXPECTED CONSEQUENCES POSSIBLE'
 WARNING_POINTS = (
@@ -273,13 +274,8 @@ class StoryPageMixin:
         route, part = info.route, info.part
         win = tk.Toplevel(self); win.title(WARNING_TITLE); win.transient(self)
         self.place_dialog(win, 720, 570)
-        win.configure(background=self.p['bg']); win.resizable(False, False)
+        win.configure(background=self.p['bg'])
         frame = ttk.Frame(win, padding=20); frame.pack(fill='both', expand=True)
-        ttk.Label(frame, text=WARNING_TITLE, style='CardH3.TLabel', wraplength=670).pack(anchor='w', pady=(0, 12))
-        for point in warning_points(route, part):
-            ttk.Label(frame, text='• ' + point, wraplength=665, justify='left').pack(anchor='w', pady=(0, 10))
-        ttk.Label(frame, text=evidence_note(route, part), wraplength=665, justify='left',
-                  style='CardMuted.TLabel').pack(anchor='w', pady=(0, 8))
         result = [False]
         def finish(value):
             result[0] = value; win.destroy()
@@ -287,6 +283,24 @@ class StoryPageMixin:
         ttk.Button(buttons, text='Continue', command=lambda: finish(True)).pack(side='right')
         cancel = ttk.Button(buttons, text='Cancel', command=lambda: finish(False))
         cancel.pack(side='right', padx=8); cancel.focus_set()
+        text = ScrollableFrame(frame); text.pack(fill='both', expand=True)
+        ttk.Label(text.body, text=WARNING_TITLE, style='CardH3.TLabel', wraplength=670).pack(anchor='w', pady=(0, 12))
+        for point in warning_points(route, part):
+            ttk.Label(text.body, text='• ' + point, wraplength=665, justify='left').pack(anchor='w', pady=(0, 10))
+        ttk.Label(text.body, text=evidence_note(route, part), wraplength=665, justify='left',
+                  style='CardMuted.TLabel').pack(anchor='w', pady=(0, 8))
+        def toggle_scrollbar(_event=None):
+            if text.body.winfo_reqheight() > text.canvas.winfo_height():
+                text.vbar.grid()
+            else:
+                text.vbar.grid_remove()
+        text.canvas.bind('<Configure>', toggle_scrollbar, add='+')
+        win.update_idletasks()
+        needed = text.body.winfo_reqheight() + buttons.winfo_reqheight() + self.px(70)
+        if needed > self.px(570):
+            self.place_dialog(win, 720, -(-needed // self.ui_scale))
+        win.minsize(self.px(360), buttons.winfo_reqheight() + self.px(150))
+        win.resizable(True, True)
         win.bind('<Escape>', lambda e: finish(False)); win.protocol('WM_DELETE_WINDOW', lambda: finish(False))
         win.grab_set(); self.wait_window(win)
         return result[0]
